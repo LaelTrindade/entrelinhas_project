@@ -1,75 +1,139 @@
-# React + TypeScript + Vite
+# Entrelinhas
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+> **Ler, escrever e transformar histórias.**
 
-Currently, two official plugins are available:
+O **Entrelinhas** é uma plataforma educacional web desenvolvida para apoiar o incentivo à leitura, o desenvolvimento da escrita e o acompanhamento pedagógico na **Educação de Jovens e Adultos (EJA)**.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+---
 
-## React Compiler
+## 1. Problemática e Justificativa
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Estudantes da EJA frequentemente conciliam jornadas intensas de trabalho, responsabilidades familiares e estudos no período noturno. Esse contexto gera barreiras reais no processo de letramento e produção textual:
 
-## Expanding the ESLint configuration
+* **Falta de tempo e acesso a acervos:** Dificuldade em encontrar obras literárias e materiais de leitura gratuitos, organizados e adequados ao ritmo de estudo fora da sala de aula.
+* **Insegurança na produção escrita:** Muitos alunos sentem receio de escrever redações por não saberem como estruturar parágrafos, conectar ideias ou revisar pontos básicos antes de entregar o texto ao professor.
+* **Distanciamento no acompanhamento:** A comunicação entre aluno e docente costuma ficar restrita ao horário presencial de aula, dificultando o esclarecimento rápido de dúvidas e o retorno contínuo sobre a evolução individual.
+* **Sobrecarga docente:** Professores da EJA lidam com turmas heterogêneas e precisam acompanhar tanto o hábito de leitura quanto a evolução textual de cada estudante, despendendo grande parte do tempo em triagens iniciais de ortografia e estrutura.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+### Como o Entrelinhas resolve esse cenário
+A plataforma integra **leitura, escrita e mediação docente** em um único ambiente acolhedor e intuitivo:
+1. **Acervo acessível e gestão de leitura:** Reúne obras de domínio público com acompanhamento visual de progresso e espaço privado para registro de resenhas pessoais.
+2. **Escrita assistida com diagnóstico preliminar:** Antes de enviar a redação ao professor, o aluno recebe uma análise orientativa em 7 critérios textuais, ganhando autonomia e confiança para revisar o próprio texto.
+3. **Painel pedagógico para o docente:** Consolida o histórico de leituras, resenhas e redações de cada estudante, além de oferecer uma interface de correção lado a lado com apoio do diagnóstico preliminar.
+4. **Comunicação assíncrona:** Mantém o vínculo entre turma e professor ativo por meio de comunicados, dúvidas e notificações internas.
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+---
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+## 2. Funcionalidades da Plataforma
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+### Autenticação e Controle de Acesso
+* Login com validação de perfil (`Aluno` ou `Professor`) e opção *Lembrar de mim*.
+* Cadastro de novos usuários com definição de turma (alunos) ou área de atuação (professores).
+* Proteção de rotas por perfil (`ProtectedRoute`) e botões de acesso rápido com contas demonstrativas.
 
+### Jornada do Aluno (`/aluno/*`)
+* **Dashboard:** Indicadores de livros em andamento, concluídos, redações enviadas e pendentes, atalho *Continue lendo*, avisos recentes e recomendações do acervo.
+* **Acervo de Livros:** Catálogo filtrável por título, autor, categoria e gênero literário, com modal de sinopse e licença de domínio público.
+* **Minha Biblioteca:** Organização em abas (*Quero ler*, *Em andamento*, *Concluídos*) com controle de porcentagem de leitura e transição automática para concluído ao atingir 100%.
+* **Minhas Resenhas:** Diário privado de leitura para avaliar obras concluídas (nota de 1 a 5 estrelas, opinião, parte favorita e recomendação).
+* **Minhas Redações & Editor:** Contador em tempo real de palavras e caracteres, salvamento de rascunho, **Análise Demonstrativa por IA** (avaliando *Ortografia, Gramática, Coesão, Coerência, Estrutura, Argumentação e Clareza*), bloqueio automático de edição após o envio e visualização detalhada da nota e feedback do professor.
+* **Talk Back:** Mural assíncrono para acompanhar comunicados docentes e enviar dúvidas.
+
+### Jornada do Professor (`/professor/*`)
+* **Painel Inicial:** Visão geral da turma, redações aguardando avaliação, atividades recentes e últimos comunicados.
+* **Avaliação de Redações:** Fila filtrável por status/aluno e tela de correção lado a lado (texto integral do aluno + diagnóstico preliminar da IA + formulário de nota, comentários gerais, pontos positivos, pontos a melhorar e recomendações).
+* **Gerenciamento de Alunos:** Busca por nome/turma e modal com dossiê pedagógico completo (progresso médio de leitura, livros concluídos, redações enviadas e resenhas).
+* **Gerenciamento do Acervo:** Cadastro, edição e remoção de obras literárias, com geração automática de capa ilustrada quando nenhuma URL é informada.
+* **Perfil & Talk Back:** Edição de dados profissionais, publicação de avisos para as turmas e resposta às dúvidas dos alunos.
+
+---
+
+## 3. Design e Experiência do Usuário (UI/UX)
+
+* **Identidade Visual:** Paleta sóbria e acolhedora pensada para leitura prolongada sem fadiga visual (`#174A68` azul profundo institucional, `#286C8B` azul de apoio, `#F7F9FC` fundo claro suave e `#263746` tipografia de alto contraste).
+* **Tipografia e Legibilidade:** Fonte **Inter** com hierarquia clara e espaçamento confortável.
+* **Usabilidade e Responsividade:** Áreas de clique amplas (`min-h-[44px]`/`48px`), navegação via barra lateral fixa em desktop e menu drawer retrátil em dispositivos móveis, além de indicadores visuais de foco (`focus-visible`) para navegação por teclado.
+
+---
+
+## 4. Tecnologias Utilizadas
+
+| Camada | Tecnologia | Papel no Projeto |
+| :--- | :--- | :--- |
+| **Core & Tipagem** | **React 19 + TypeScript** | Construção de interfaces reativas com segurança de tipos estáticos em todos os modelos de dados. |
+| **Build & Dev Server** | **Vite** | Empacotamento rápido e servidor de desenvolvimento com *Hot Module Replacement* (HMR). |
+| **Estilização** | **Tailwind CSS** | Estilização utilitária responsiva com tokens de cores customizados para a identidade do Entrelinhas. |
+| **Roteamento** | **React Router DOM** | Navegação SPA com layouts aninhados (`Outlet`) e guarda de rotas por papel de usuário. |
+| **Iconografia** | **Lucide React** | Biblioteca de ícones leves e consistentes para apoio visual à navegação. |
+| **Estado & Persistência** | **Context API + `localStorage`** | Gerenciamento global de sessão e dados simulados no navegador para operação autônoma do MVP. |
+
+---
+
+## 5. Como Executar o Projeto Localmente
+
+### Pré-requisitos
+* **Node.js** (v18 ou superior) e **npm** instalados.
+
+### Passo a passo
+```bash
+# 1. Instale as dependências do projeto
+npm install
+
+# 2. Inicie o servidor de desenvolvimento
+npm run dev
+
+# 3. (Opcional) Gere o build de produção para validar tipagem e bundle
+npm run build
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Acesse **`http://localhost:5173`** no navegador.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+### Contas Demonstrativas
+* **Aluno:** `aluno@entrelinhas.com` | **Senha:** `123456`
+* **Professor:** `professor@entrelinhas.com` | **Senha:** `123456`
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+> **Dica para testes:** Todos os dados criados durante o uso ficam salvos no `localStorage` do navegador. Para resetar o ambiente ao estado inicial de demonstração, abra o DevTools (`F12`) → **Application / Aplicativo** → **Local Storage**, limpe as chaves `entrelinhas_*` e recarregue a página.
 
+---
+
+## 6. Estrutura de Pastas
+
+```text
+src/
+├── components/
+│   └── shared/          # ProtectedRoute (guarda de rotas) e TalkBackBoard (mural assíncrono)
+├── contexts/            # AuthContext (sessão/usuários) e DataContext (acervo, leituras, redações, notificações)
+├── data/                # seedData.ts (dados iniciais de demonstração)
+├── layouts/             # DashboardLayout.tsx (sidebar desktop, drawer mobile, sino de notificações)
+├── pages/
+│   ├── auth/            # LoginPage.tsx e RegisterPage.tsx
+│   ├── student/         # StudentDashboard, LibraryCatalog, MyBooks, MyReviews, EssaysPage, EssayEditorPage, StudentTalkBack
+│   └── teacher/         # TeacherDashboard, EssaysReviewList, EssayGradingPage, StudentsList, CatalogManager, TeacherProfile, TeacherTalkBack
+├── services/            # aiAnalyzerService.ts (motor local de análise preliminar de redações)
+├── types/               # index.ts (interfaces e contratos de dados da aplicação)
+└── utils/               # bookCover.ts (gerador de capas SVG dinâmicas)
 ```
+
+---
+
+## 7. Passagem de Bastão (Handover para as Próximas Equipes)
+
+Este repositório entrega o **Frontend completo e funcional em formato de MVP interativo**. Toda a lógica de interface, fluxos de navegação e regras de negócio visuais já estão implementadas e validadas em build (`npm run build`), operando localmente no navegador sem dependência de servidor externo.
+
+### O que já está pronto nesta entrega
+* Todas as 15 telas previstas para os perfis de **Aluno**, **Professor** e **Autenticação**.
+* Fluxo completo de ponta a ponta simulado via `AuthContext` e `DataContext` (criação/envio de redação, bloqueio pós-envio, correção docente, atualização de progresso de leitura, resenhas, CRUD de livros e notificações).
+* Contratos de dados rigorosamente tipados em TypeScript (`src/types/index.ts`).
+
+### O que está pendente para as próximas equipes
+1. **Equipe de Backend & Banco de Dados:**
+   * Estruturar a API REST/GraphQL e a modelagem do banco utilizando as interfaces de **`src/types/index.ts`** (`User`, `Book`, `UserBook`, `BookReview`, `Essay`, `AIAnalysis`, `TeacherEvaluation`, `TalkBackPost`, `AppNotification`) como contrato de referência.
+   * Substituir a persistência local (`localStorage`) dentro de **`src/contexts/AuthContext.tsx`** e **`src/contexts/DataContext.tsx`** pelas chamadas reais à API — os componentes de página não precisam ser reescritos, pois consomem apenas os métodos expostos por esses dois contextos.
+2. **Autenticação e Segurança:**
+   * Implementar autenticação real no servidor (JWT ou cookies HTTP-only), hashing de senhas e middleware de autorização por perfil (`student` vs `teacher`).
+3. **Integração com IA Generativa (Backend / IA):**
+   * Substituir a função heurística local em **`src/services/aiAnalyzerService.ts`** (`analyzeEssayLocally`) por uma requisição assíncrona ao endpoint de IA do backend, mantendo o retorno compatível com a interface `AIAnalysis` (nota geral + 7 critérios + pontos positivos, melhorias e sugestões).
+4. **Acessibilidade Assistiva (Frontend / UX):**
+   * Adicionar barra de ferramentas de acessibilidade voltada ao público da EJA: leitura de tela em voz alta (*Text-to-Speech* via Web Speech API), controles de aumento/redução de fonte e modo de alto contraste.
+5. **QA e Testes com Usuários Reais:**
+   * Realizar testes de usabilidade com alunos e professores da EJA para validar a clareza dos textos, o conforto visual e o fluxo de envio e correção de redações em dispositivos móveis e computadores.
