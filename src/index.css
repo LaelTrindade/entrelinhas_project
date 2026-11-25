@@ -1,0 +1,16 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-surface-bg text-ink-primary font-sans antialiased;
+    font-size: 16px;
+    line-height: 1.6;
+  }
+
+  *:focus-visible {
+    outline: 3px solid #286C8B;
+    outline-offset: 2px;
+  }
+}
