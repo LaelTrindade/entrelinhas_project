@@ -1,5 +1,5 @@
 import React from 'react';
-import { Navigate, Outlet } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useData } from '../../contexts/DataContext';
 import { DashboardLayout } from '../../layouts/DashboardLayout';
@@ -34,8 +34,6 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ allowedRole }) =
       notifications={userNotifications}
       onMarkAllRead={() => markAllNotificationsRead(currentUser.id)}
       onLogout={logout}
-    >
-      <Outlet />
-    </DashboardLayout>
+    />
   );
 };

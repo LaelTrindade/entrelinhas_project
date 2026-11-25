@@ -10,21 +10,14 @@ import { MyBooks } from './pages/student/MyBooks';
 import { MyReviews } from './pages/student/MyReviews';
 import { EssaysPage } from './pages/student/EssaysPage';
 import { EssayEditorPage } from './pages/student/EssayEditorPage';
+import { StudentTalkBack } from './pages/student/StudentTalkBack';
 import { TeacherDashboard } from './pages/teacher/TeacherDashboard';
 import { StudentsList } from './pages/teacher/StudentsList';
 import { CatalogManager } from './pages/teacher/CatalogManager';
 import { EssaysReviewList } from './pages/teacher/EssaysReviewList';
 import { EssayGradingPage } from './pages/teacher/EssayGradingPage';
+import { TeacherTalkBack } from './pages/teacher/TeacherTalkBack';
 import { TeacherProfile } from './pages/teacher/TeacherProfile';
-
-const PlaceholderPage = ({ title }: { title: string }) => (
-  <div className="bg-surface-card border border-slate-200 rounded-xl p-6 shadow-sm">
-    <h1 className="text-2xl font-bold text-brand-primary">{title}</h1>
-    <p className="text-ink-secondary mt-2">
-      Em implementação na Etapa 6.
-    </p>
-  </div>
-);
 
 const RootRedirect = () => {
   const { currentUser } = useAuth();
@@ -47,6 +40,7 @@ export function App() {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/cadastro" element={<RegisterPage />} />
 
+            {/* Rotas do Aluno */}
             <Route path="/aluno" element={<ProtectedRoute allowedRole="student" />}>
               <Route path="dashboard" element={<StudentDashboard />} />
               <Route path="acervo" element={<LibraryCatalog />} />
@@ -54,16 +48,17 @@ export function App() {
               <Route path="resenhas" element={<MyReviews />} />
               <Route path="redacoes" element={<EssaysPage />} />
               <Route path="redacoes/:essayId" element={<EssayEditorPage />} />
-              <Route path="talk-back" element={<PlaceholderPage title="Talk Back — Mural" />} />
+              <Route path="talk-back" element={<StudentTalkBack />} />
             </Route>
 
+            {/* Rotas do Professor */}
             <Route path="/professor" element={<ProtectedRoute allowedRole="teacher" />}>
               <Route path="dashboard" element={<TeacherDashboard />} />
               <Route path="redacoes" element={<EssaysReviewList />} />
               <Route path="redacoes/:essayId" element={<EssayGradingPage />} />
               <Route path="alunos" element={<StudentsList />} />
               <Route path="acervo" element={<CatalogManager />} />
-              <Route path="talk-back" element={<PlaceholderPage title="Talk Back — Professor" />} />
+              <Route path="talk-back" element={<TeacherTalkBack />} />
               <Route path="perfil" element={<TeacherProfile />} />
             </Route>
 
