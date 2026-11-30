@@ -3,10 +3,11 @@
 from uuid import uuid4
 
 from accounts.models import ClassGroup, ClassMembership, Profile
+from config.database import is_loopback
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand, CommandError
-from django.db import transaction
+from django.db import connection, transaction
 
 DEMO_PASSWORD = "EntrelinhasDemo2026!"
 
@@ -57,12 +58,26 @@ ACCOUNTS = [
 
 
 class Command(BaseCommand):
-    help = "Cria turmas e contas de demonstração apenas com DJANGO_DEBUG=true."
+    help = "Cria turmas e contas demonstrativas somente em banco local e com DJANGO_DEBUG=true."
 
-    @transaction.atomic
     def handle(self, *args, **options):
         if not settings.DEBUG:
             raise CommandError("As contas demonstrativas só podem ser criadas em desenvolvimento.")
+        local_database = connection.vendor == "sqlite" or (
+            connection.vendor == "postgresql" and is_loopback(connection.settings_dict["HOST"])
+        )
+        if not local_database:
+            raise CommandError(
+                "As contas demonstrativas só podem ser criadas em SQLite ou PostgreSQL "
+                "local (loopback). Bancos remotos não aceitam credenciais de demonstração."
+            )
+        created_count = self._create_accounts()
+        self.stdout.write(
+            self.style.SUCCESS(f"Demonstração preparada: {created_count} contas criadas.")
+        )
+
+    @transaction.atomic
+    def _create_accounts(self):
         classes = {
             code: ClassGroup.objects.get_or_create(code=code, defaults={"name": name})[0]
             for code, name in CLASSES
@@ -89,6 +104,4 @@ class Command(BaseCommand):
                 created_count += 1
             for code in codes:
                 ClassMembership.objects.get_or_create(profile=profile, class_group=classes[code])
-        self.stdout.write(
-            self.style.SUCCESS(f"Demonstração preparada: {created_count} contas criadas.")
-        )
+        return created_count

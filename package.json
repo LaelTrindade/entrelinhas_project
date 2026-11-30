@@ -26,12 +26,16 @@
     "db:makemigrations": "uv run --frozen --package entrelinhas-api python apps/api/manage.py makemigrations",
     "createsuperuser": "uv run --frozen --package entrelinhas-api python apps/api/manage.py createsuperuser",
     "test": "npm run test:api && npm run test:restart && npm run test:e2e",
-    "test:api": "uv run --frozen --package entrelinhas-api python apps/api/manage.py test core accounts",
+    "test:api": "node scripts/test-api.mjs",
     "test:e2e": "npm run test:e2e --workspace=@entrelinhas/web",
     "preview": "npm run preview --workspace=@entrelinhas/web",
     "check": "npm run lint && npm run build && npm run check:api && npm test",
     "seed:demo": "uv run --frozen --package entrelinhas-api python apps/api/manage.py seed_demo",
-    "test:restart": "node scripts/check-session-restart.mjs"
+    "test:restart": "node scripts/check-session-restart.mjs",
+    "db:configure": "uv run --frozen --package entrelinhas-api python apps/api/configure_supabase.py",
+    "db:prepare": "uv run --frozen --package entrelinhas-api python apps/api/manage.py prepare_database",
+    "db:check": "uv run --frozen --package entrelinhas-api python apps/api/manage.py check_database",
+    "test:api:postgres": "node scripts/test-api.mjs --postgres"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

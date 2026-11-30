@@ -63,14 +63,14 @@ A plataforma integra **leitura, escrita e mediação docente** em um único ambi
 | :--- | :--- | :--- |
 | **Monorepo** | **npm workspaces + uv workspace** | Frontend e backend no mesmo repositório, com dependências e lockfiles próprios de cada ecossistema. |
 | **Backend** | **Python 3.12 + Django 5.2** | API de contas, perfis, turmas e permissões, configuração por ambiente e endpoint de saúde. |
-| **Banco local** | **SQLite** | Banco local de contas, turmas e sessões. Acervo e redações ainda usam dados demonstrativos no frontend. |
+| **Banco de dados** | **PostgreSQL (Supabase) / SQLite local** | Contas, turmas e sessões persistidas pelo Django. PostgreSQL é configurado por ambiente; SQLite permite desenvolvimento sem conexão externa. |
 | **Qualidade** | **ESLint, Ruff, Django TestCase e Playwright** | Verificações de código, testes da API e fluxos no navegador. |
 | **Core & Tipagem** | **React 19 + TypeScript** | Construção de interfaces reativas com segurança de tipos estáticos em todos os modelos de dados. |
 | **Build & Dev Server** | **Vite** | Empacotamento rápido e servidor de desenvolvimento com *Hot Module Replacement* (HMR). |
 | **Estilização** | **Tailwind CSS** | Estilização utilitária responsiva com tokens de cores customizados para a identidade do Entrelinhas. |
 | **Roteamento** | **React Router DOM** | Navegação SPA com layouts aninhados (`Outlet`) e guarda de rotas por papel de usuário. |
 | **Iconografia** | **Lucide React** | Biblioteca de ícones leves e consistentes para apoio visual à navegação. |
-| **Estado & Persistência** | **Context API + `localStorage`** | Gerenciamento global de sessão e dados simulados no navegador para operação autônoma do MVP. |
+| **Estado & Persistência** | **Context API + API Django + `localStorage`** | Sessão e contas pela API; dados demonstrativos dos demais módulos e preferências no navegador. |
 
 ---
 
@@ -107,6 +107,10 @@ npm run dev
 
 O endpoint de saúde indica que a aplicação responde; não verifica o banco de dados. Cadastro, autenticação, edição de perfil e diretório de usuários já usam a API e o banco. Biblioteca, resenhas, redações, correções e mensagens continuam demonstrativos no navegador.
 
+### Usar o Supabase
+
+Siga [o guia PostgreSQL/Supabase](docs/supabase.md). Execute `npm run db:configure` para informar a URI e a senha com entrada oculta. Depois, use `npm run db:prepare`, `npm run db:migrate` e `npm run db:check`. As tabelas Django ficam no schema privado `entrelinhas`; o frontend continua acessando a API Django. O SQLite anterior é preservado e seus registros não são transferidos automaticamente.
+
 ### Comandos na raiz
 
 | Comando | Finalidade |
@@ -117,19 +121,23 @@ O endpoint de saúde indica que a aplicação responde; não verifica o banco de
 | `npm run check:api` | Executa as verificações de configuração do Django |
 | `npm run lint` | Executa ESLint e Ruff, incluindo formato Python |
 | `npm run format:api` | Formata os arquivos Python |
-| `npm run test:api` | Executa os testes Django |
+| `npm run test:api` | Executa os testes Django em SQLite temporário |
+| `npm run test:api:postgres` | Executa os testes em PostgreSQL local descartável |
 | `npm run test:restart` | Confirma a persistência de conta e sessão após reiniciar uma API temporária |
 | `npm run seed:demo` | Cria contas locais de demonstração, sem substituir contas existentes |
 | `npm run test:e2e` | Testa fluxos web e comunicação com a API |
 | `npm run check` | Executa todas as verificações |
-| `npm run db:migrate` | Aplica migrações Django |
+| `npm run db:configure` | Salva a conexão Supabase no `.env` local com entrada oculta |
+| `npm run db:prepare` | Prepara o schema privado PostgreSQL antes das migrations |
+| `npm run db:check` | Verifica conexão, schema, TLS remoto e migrations |
+| `npm run db:migrate` | Aplica migrações Django no banco configurado |
 | `npm run db:makemigrations` | Gera migrações após mudanças nos modelos |
-| `npm run createsuperuser` | Cria acesso ao Django Admin local |
+| `npm run createsuperuser` | Cria acesso ao Django Admin no banco configurado |
 
 `npm` apenas centraliza os comandos; o backend é executado por Python/Django. `package-lock.json` fixa as dependências JavaScript e `uv.lock` fixa as dependências Python. Não crie lockfiles dentro de cada aplicação.
 
 ### Contas Demonstrativas
-Disponíveis somente após `npm run seed:demo`, com `DJANGO_DEBUG=true`. Código da turma demonstrativa: **`EJA-DEMO`**. Os acessos não concedem privilégios administrativos.
+Disponíveis somente após `npm run seed:demo`, com `DJANGO_DEBUG=true` e banco local. O comando recusa bancos remotos. Código da turma demonstrativa: **`EJA-DEMO`**. Os acessos não concedem privilégios administrativos.
 
 * **Aluno:** `aluno@entrelinhas.com` | **Senha:** `EntrelinhasDemo2026!`
 * **Professor:** `professor@entrelinhas.com` | **Senha:** `EntrelinhasDemo2026!`
@@ -168,11 +176,11 @@ entrelinhas_project/
 
 ## 7. Passagem de Bastão (Handover para as Próximas Equipes)
 
-Este repositório entrega o **frontend em formato de MVP interativo e uma base Django para evolução do backend**, organizados em monorepo. Toda a lógica de interface, fluxos de navegação e regras de negócio visuais já estão implementadas e validadas em build (`npm run build`), operando localmente no navegador sem dependência de servidor externo.
+Este repositório entrega o **frontend em formato de MVP interativo e uma base Django para evolução do backend**, organizados em monorepo. As interfaces e os fluxos visuais estão implementados e validados em build (`npm run build`). Contas e sessões dependem da API Django; os demais domínios ainda operam com dados demonstrativos no navegador.
 
 ### O que já está pronto nesta entrega
 * Todas as 16 telas previstas para os perfis de **Aluno**, **Professor** e **Autenticação**.
-* Fluxo completo de ponta a ponta simulado via `AuthContext` e `DataContext` (criação/envio de redação, bloqueio pós-envio, correção docente, atualização de progresso de leitura, resenhas, CRUD de livros e notificações).
+* Fluxo de negócio demonstrativo via `DataContext` (criação/envio de redação, bloqueio pós-envio, correção docente, atualização de progresso de leitura, resenhas, CRUD de livros e notificações).
 * Contratos de dados tipados em TypeScript (`apps/web/src/types/index.ts`).
 * Contas e turmas persistentes, login/logout com sessão Django, diretório com escopo por turma e perfil editável.
 * Contrato da API em [`docs/api-contas.openapi.json`](docs/api-contas.openapi.json).
@@ -180,7 +188,7 @@ Este repositório entrega o **frontend em formato de MVP interativo e uma base D
 ### O que está pendente para as próximas equipes
 1. **Equipe de Backend & Banco de Dados:**
    * Implementar os endpoints de negócio na base Django e a modelagem do banco utilizando as interfaces de **`apps/web/src/types/index.ts`** (`User`, `Book`, `UserBook`, `BookReview`, `Essay`, `AIAnalysis`, `TeacherEvaluation`, `TalkBackPost`, `AppNotification`) como contrato de referência.
-   * Substituir a persistência local (`localStorage`) dentro de **`apps/web/src/contexts/AuthContext.tsx`** e **`apps/web/src/contexts/DataContext.tsx`** pelas chamadas reais à API — os componentes de página não precisam ser reescritos, pois consomem apenas os métodos expostos por esses dois contextos.
+   * Substituir a persistência local dos módulos de negócio em **`apps/web/src/contexts/DataContext.tsx`** por chamadas reais à API. A autenticação em `AuthContext` já usa Django.
 2. **Autenticação e Segurança:**
    * Aplicar as permissões de perfil/turma aos futuros endpoints de redação, biblioteca e mensagens. Implementar recuperação de senha por e-mail antes de disponibilizá-la na interface.
 3. **Integração com IA Generativa (Backend / IA):**
@@ -197,7 +205,7 @@ npm run check
 
 Os testes abrem o aplicativo em um navegador isolado e cobrem sessão temporária e persistente, cadastro, conclusão de leitura e resenha, envio/correção de redação com notificações, preferências de acessibilidade no celular e operação por teclado. O teste de voz simula a Web Speech API para verificar o texto enviado e o cancelamento; a qualidade da voz depende das vozes instaladas no dispositivo e precisa de conferência manual.
 
-O Playwright inicia React e Django automaticamente. A validação completa também está configurada no GitHub Actions para pushes e pull requests. Para usar um Chromium já instalado, informe seu executável em `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`.
+O Playwright inicia React e Django automaticamente. A validação completa também está configurada no GitHub Actions para pushes e pull requests, com um job adicional em PostgreSQL 17 descartável. Para usar um Chromium já instalado, informe seu executável em `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`.
 
 ### Roteiro para avaliação com usuários da EJA
 

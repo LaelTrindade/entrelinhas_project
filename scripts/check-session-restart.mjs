@@ -9,7 +9,15 @@ import { setTimeout as delay } from 'node:timers/promises';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const directory = mkdtempSync(join(tmpdir(), 'entrelinhas-restart-'));
 const base = 'http://127.0.0.1:8002';
-const env = { ...process.env, DJANGO_DEBUG: 'true', DJANGO_DB_PATH: join(directory, 'database.sqlite3'), DJANGO_ALLOWED_HOSTS: '127.0.0.1' };
+const env = {
+  ...process.env,
+  DATABASE_URL: '',
+  DJANGO_SETTINGS_MODULE: 'config.settings',
+  DJANGO_DEBUG: 'true',
+  DJANGO_SECRET_KEY: 'django-insecure-entrelinhas-chave-exclusiva-dos-testes',
+  DJANGO_DB_PATH: join(directory, 'database.sqlite3'),
+  DJANGO_ALLOWED_HOSTS: '127.0.0.1',
+};
 const args = ['run', '--frozen', '--package', 'entrelinhas-api', 'python', 'apps/api/manage.py'];
 let server;
 let logs = '';

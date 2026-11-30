@@ -5,6 +5,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+from .database import read_database
 from .environment import read_environment
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -53,12 +54,8 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": os.environ.get("DJANGO_DB_PATH", str(BASE_DIR / "db.sqlite3")),
-    }
-}
+database, DATABASE_SCHEMA = read_database(os.environ, BASE_DIR)
+DATABASES = {"default": database}
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -83,6 +80,7 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+DEFAULT_EXCEPTION_REPORTER_FILTER = "config.error_reporting.DatabaseCredentialsFilter"
 
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SECURE = not DEBUG
