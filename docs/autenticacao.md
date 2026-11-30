@@ -27,6 +27,6 @@ Login e cadastro rotacionam o token CSRF. Com “Lembrar de mim”, a sessão du
 
 Os testes Django verificam senhas protegidas, dados inválidos, CSRF real, cookies, revogação e isolamento entre alunos/professores/turmas. Playwright inicia uma API e um frontend exclusivos nas portas 8001/5174 com SQLite temporário. O teste `npm run test:restart` usa outro banco temporário e a porta 8002, reinicia a API e verifica a mesma sessão e um novo login. Nenhum desses testes deve usar o banco de desenvolvimento ou um banco remoto.
 
-O restante do MVP ainda mantém dados demonstrativos locais. As permissões de contas já existem no servidor; os endpoints de redações, leituras e mensagens serão implementados na próxima etapa. Recuperação de senha ainda não é enviada por e-mail e a interface informa essa limitação.
+Os módulos pedagógicos também usam o banco e aplicam as permissões no servidor: propriedade de leituras e resenhas, professor atribuído nas avaliações e vínculo ativo nas publicações por turma. Veja [o contrato dos módulos](api-modulos.md). Recuperação de senha ainda não é enviada por e-mail e a interface informa essa limitação.
 
 Referências: [autenticação Django](https://docs.djangoproject.com/en/5.2/topics/auth/default/), [proteção CSRF](https://docs.djangoproject.com/en/5.2/howto/csrf/) e [sessões](https://docs.djangoproject.com/en/5.2/topics/http/sessions/).

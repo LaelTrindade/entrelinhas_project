@@ -5,25 +5,27 @@
 O repositório reúne duas aplicações independentes:
 
 - `apps/web`: apresentação e interação com alunos e professores, em React.
-- `apps/api`: API principal em Python e Django, responsável pelas contas, turmas, autenticação, permissões e persistência, com expansão futura para os demais domínios.
+- `apps/api`: API principal em Python e Django, responsável pelas contas, turmas, autenticação, permissões e persistência dos módulos pedagógicos.
 
 O frontend é um workspace npm. O backend é um projeto do workspace uv. Cada ecossistema tem um único lockfile na raiz. Os comandos npm da raiz facilitam o desenvolvimento conjunto; Django também pode ser executado diretamente com `uv run --package entrelinhas-api python apps/api/manage.py ...`.
 
 ## Comunicação
 
-No desenvolvimento, o Vite encaminha `/api/*` para `127.0.0.1:8000`, mantendo as requisições do navegador na mesma origem. O endpoint `GET /api/health` permite testar essa conexão. O contexto de autenticação e o diretório de usuários já consomem a API. Biblioteca, redações e mensagens ainda usam dados demonstrativos locais.
+No desenvolvimento, o Vite encaminha `/api/*` para `127.0.0.1:8000`, mantendo as requisições do navegador na mesma origem. O endpoint `GET /api/health` permite testar essa conexão. Os contextos de autenticação e de dados consomem a API. Cada sessão carrega apenas os registros autorizados pelo servidor e atualiza as listas ao recuperar o foco e periodicamente enquanto a página está ativa. Formulários só confirmam gravações após a resposta da API.
 
 Em produção, o frontend compilado e a aplicação WSGI/ASGI precisam de hospedagem e roteamento próprios. O proxy do Vite e o servidor `runserver` são ferramentas de desenvolvimento. A publicação ainda não foi configurada.
 
 ## Evolução dos módulos Django
 
-Contas, turmas e sessões podem ser persistidas no PostgreSQL do Supabase, no schema privado `entrelinhas`. A autenticação e a autorização permanecem no Django. `DATABASE_URL` seleciona PostgreSQL; sem essa variável, o ambiente usa SQLite. Credenciais ficam no backend, fora do Git. Consulte [configuração e verificação do banco](supabase.md).
+Contas, turmas, sessões e dados pedagógicos podem ser persistidos no PostgreSQL do Supabase, no schema privado `entrelinhas`. A autenticação e a autorização permanecem no Django. `DATABASE_URL` seleciona PostgreSQL; sem essa variável, o ambiente usa SQLite. Credenciais ficam no backend, fora do Git. Consulte [configuração e verificação do banco](supabase.md).
 
-O app `accounts` contém contas, turmas e vínculos. Acrescente os próximos apps por domínio: acervo/leituras, redações/avaliações e comunicação. O módulo `core` permanece responsável pelas funções gerais da aplicação, como a rota de saúde.
+O app `accounts` contém contas, turmas e vínculos. `library` reúne acervo, leituras e resenhas; `essays`, rascunhos, análise demonstrativa, envio e avaliação; `communication`, comunicados, dúvidas e respostas por turma; `notifications`, avisos por destinatário. O módulo `core` mantém funções gerais como saúde e verificação do banco. Cada domínio separa modelos, consultas, serviços e contrato HTTP.
 
 Mantenha validação de entrada, autorização e regras de negócio no backend. Os tipos em `apps/web/src/types` descrevem o frontend; o contrato HTTP de contas está em `docs/api-contas.openapi.json`. O modelo público de usuário não inclui senha ou hash.
 
-A próxima entrega será o percurso de redação entre aluno e professor em dispositivos diferentes, usando a autenticação e os vínculos de turma já implementados: rascunho, envio, bloqueio de edição, avaliação e notificações. Depois, migre biblioteca, resenhas e comunicação. A integração com IA permanece posterior a essa base.
+O percurso de redação já funciona entre sessões independentes: rascunhos privados, envio ao professor vinculado, bloqueio de edição, avaliação e notificações. Mudanças de estado e seus avisos são gravados na mesma transação. O mural protege dúvidas entre autor e professores da turma; comunicados são visíveis aos membros. A análise de texto usa regras demonstrativas no servidor. Integração com IA externa, recuperação de senha e publicação permanecem próximas etapas.
+
+O navegador conserva somente preferências de interface. Dados de versões antigas no localStorage não são importados nem apagados automaticamente; as telas usam exclusivamente a API como fonte de verdade. Veja [o contrato dos módulos](api-modulos.md).
 
 ## Qualidade
 

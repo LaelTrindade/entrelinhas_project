@@ -14,8 +14,6 @@ import { useAuth } from '../../contexts/authState';
 import { useData } from '../../contexts/dataState';
 import type { EssayStatus } from '../../types';
 
-import { getSeenEvaluations } from '../../utils/seenEvaluations';
-
 const STATUS_META: Record<
   EssayStatus,
   { label: string; className: string; teacherStatus: string }
@@ -44,12 +42,11 @@ const STATUS_META: Record<
 
 export const EssaysPage: React.FC = () => {
   const { currentUser } = useAuth();
-  const { essays } = useData();
+  const { essays, notifications } = useData();
   const navigate = useNavigate();
 
   if (!currentUser) return null;
 
-  const seenIds = getSeenEvaluations();
   const myEssays = essays
     .filter((e) => e.studentId === currentUser.id)
     .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
@@ -60,7 +57,8 @@ export const EssaysPage: React.FC = () => {
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-brand-primary">Minhas Redações</h1>
           <p className="text-ink-secondary mt-1">
-            Escreva seus textos, utilize a análise demonstrativa por IA e acompanhe o retorno dos professores.
+            Escreva seus textos, utilize a análise demonstrativa por IA e acompanhe o retorno dos
+            professores.
           </p>
         </div>
 
@@ -81,7 +79,8 @@ export const EssaysPage: React.FC = () => {
             Você ainda não escreveu nenhuma redação
           </h2>
           <p className="text-sm text-ink-secondary max-w-md mx-auto mt-1">
-            Comece seu primeiro texto agora mesmo. Você poderá salvar rascunhos, testar a análise assistida por IA e enviar ao professor.
+            Comece seu primeiro texto agora mesmo. Você poderá salvar rascunhos, testar a análise
+            assistida por IA e enviar ao professor.
           </p>
           <button
             type="button"
@@ -97,7 +96,10 @@ export const EssaysPage: React.FC = () => {
           {myEssays.map((essay) => {
             const meta = STATUS_META[essay.status];
             const hasNewEvaluation =
-              essay.status === 'evaluated' && !seenIds.includes(essay.id);
+              essay.status === 'evaluated' &&
+              notifications.some(
+                (item) => !item.read && item.linkTo === `/aluno/redacoes/${essay.id}`,
+              );
 
             return (
               <article
@@ -112,7 +114,9 @@ export const EssaysPage: React.FC = () => {
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                   <div className="space-y-2 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className={`text-xs font-semibold px-3 py-1 rounded-full ${meta.className}`}>
+                      <span
+                        className={`text-xs font-semibold px-3 py-1 rounded-full ${meta.className}`}
+                      >
                         {meta.label}
                       </span>
 

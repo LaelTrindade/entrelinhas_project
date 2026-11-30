@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../contexts/authState';
 import { useData } from '../../contexts/dataState';
+import { apiErrorMessage } from '../../services/apiClient';
 import type { BookReview } from '../../types';
 
 export const MyReviews: React.FC = () => {
@@ -25,11 +26,12 @@ export const MyReviews: React.FC = () => {
   const [wouldRecommend, setWouldRecommend] = useState<boolean>(true);
   const [formError, setFormError] = useState('');
   const [savedNotice, setSavedNotice] = useState('');
+  const [busy, setBusy] = useState(false);
 
   if (!currentUser) return null;
 
   const completedUserBooks = userBooks.filter(
-    (ub) => ub.userId === currentUser.id && ub.status === 'completed'
+    (ub) => ub.userId === currentUser.id && ub.status === 'completed',
   );
   const myReviews = reviews.filter((r) => r.userId === currentUser.id);
 
@@ -55,9 +57,10 @@ export const MyReviews: React.FC = () => {
     }
   };
 
-  const handlePublishReview = (e: React.FormEvent) => {
+  const handlePublishReview = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError('');
+    if (busy) return;
 
     if (!editingBookId) return;
 
@@ -71,17 +74,23 @@ export const MyReviews: React.FC = () => {
       return;
     }
 
-    saveReview({
-      userId: currentUser.id,
-      bookId: editingBookId,
-      rating,
-      opinion: opinion.trim(),
-      favoritePart: favoritePart.trim(),
-      wouldRecommend,
-    });
+    setBusy(true);
+    try {
+      await saveReview({
+        bookId: editingBookId,
+        rating,
+        opinion: opinion.trim(),
+        favoritePart: favoritePart.trim(),
+        wouldRecommend,
+      });
 
-    setEditingBookId(null);
-    setSavedNotice('Sua resenha foi publicada com sucesso!');
+      setEditingBookId(null);
+      setSavedNotice('Sua resenha foi publicada com sucesso!');
+    } catch (failure) {
+      setFormError(apiErrorMessage(failure));
+    } finally {
+      setBusy(false);
+    }
   };
 
   const editingBook = editingBookId ? books.find((b) => b.id === editingBookId) : null;
@@ -98,7 +107,7 @@ export const MyReviews: React.FC = () => {
 
         <span className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full bg-slate-100 text-ink-secondary self-start">
           <Lock className="w-3.5 h-3.5" />
-          <span>Anotações privadas do seu perfil</span>
+          <span>Visíveis a você e aos professores da sua turma</span>
         </span>
       </div>
 
@@ -126,109 +135,116 @@ export const MyReviews: React.FC = () => {
           )}
 
           <form onSubmit={handlePublishReview} className="space-y-5">
-            <div>
-              <span className="block text-sm font-semibold text-ink-primary mb-2">
-                Nota de 1 a 5 estrelas
-              </span>
-              <div className="flex items-center gap-2">
-                {[1, 2, 3, 4, 5].map((starValue) => (
-                  <button
-                    key={starValue}
-                    type="button"
-                    onClick={() => setRating(starValue)}
-                    aria-label={`${starValue} ${starValue === 1 ? 'estrela' : 'estrelas'}`}
-                    className="p-2 rounded-lg hover:bg-amber-50 transition-colors"
-                  >
-                    <Star
-                      className={`w-7 h-7 ${
-                        starValue <= rating
-                          ? 'fill-status-warning text-status-warning'
-                          : 'text-slate-300'
-                      }`}
-                    />
-                  </button>
-                ))}
-                <span className="ml-2 text-sm font-semibold text-ink-primary">
-                  {rating} de 5
+            <fieldset disabled={busy} className="contents">
+              <div>
+                <span className="block text-sm font-semibold text-ink-primary mb-2">
+                  Nota de 1 a 5 estrelas
                 </span>
+                <div className="flex items-center gap-2">
+                  {[1, 2, 3, 4, 5].map((starValue) => (
+                    <button
+                      key={starValue}
+                      type="button"
+                      onClick={() => setRating(starValue)}
+                      aria-label={`${starValue} ${starValue === 1 ? 'estrela' : 'estrelas'}`}
+                      className="p-2 rounded-lg hover:bg-amber-50 transition-colors"
+                    >
+                      <Star
+                        className={`w-7 h-7 ${
+                          starValue <= rating
+                            ? 'fill-status-warning text-status-warning'
+                            : 'text-slate-300'
+                        }`}
+                      />
+                    </button>
+                  ))}
+                  <span className="ml-2 text-sm font-semibold text-ink-primary">{rating} de 5</span>
+                </div>
               </div>
-            </div>
 
-            <div>
-              <label htmlFor="review-opinion" className="block text-sm font-semibold text-ink-primary mb-1.5">
-                O que você achou da leitura?
-              </label>
-              <textarea
-                id="review-opinion"
-                rows={3}
-                value={opinion}
-                onChange={(e) => setOpinion(e.target.value)}
-                placeholder="Conte com suas palavras o que achou da história e da leitura..."
-                className="w-full px-4 py-3 rounded-lg border border-slate-300 text-ink-primary focus:border-brand-secondary"
-              />
-            </div>
+              <div>
+                <label
+                  htmlFor="review-opinion"
+                  className="block text-sm font-semibold text-ink-primary mb-1.5"
+                >
+                  O que você achou da leitura?
+                </label>
+                <textarea
+                  id="review-opinion"
+                  rows={3}
+                  value={opinion}
+                  onChange={(e) => setOpinion(e.target.value)}
+                  placeholder="Conte com suas palavras o que achou da história e da leitura..."
+                  className="w-full px-4 py-3 rounded-lg border border-slate-300 text-ink-primary focus:border-brand-secondary"
+                />
+              </div>
 
-            <div>
-              <label htmlFor="review-favorite" className="block text-sm font-semibold text-ink-primary mb-1.5">
-                Qual foi sua parte favorita?
-              </label>
-              <textarea
-                id="review-favorite"
-                rows={2}
-                value={favoritePart}
-                onChange={(e) => setFavoritePart(e.target.value)}
-                placeholder="Descreva um momento, personagem ou ensinamento que mais chamou sua atenção..."
-                className="w-full px-4 py-3 rounded-lg border border-slate-300 text-ink-primary focus:border-brand-secondary"
-              />
-            </div>
+              <div>
+                <label
+                  htmlFor="review-favorite"
+                  className="block text-sm font-semibold text-ink-primary mb-1.5"
+                >
+                  Qual foi sua parte favorita?
+                </label>
+                <textarea
+                  id="review-favorite"
+                  rows={2}
+                  value={favoritePart}
+                  onChange={(e) => setFavoritePart(e.target.value)}
+                  placeholder="Descreva um momento, personagem ou ensinamento que mais chamou sua atenção..."
+                  className="w-full px-4 py-3 rounded-lg border border-slate-300 text-ink-primary focus:border-brand-secondary"
+                />
+              </div>
 
-            <div>
-              <span className="block text-sm font-semibold text-ink-primary mb-2">
-                Você recomendaria este livro?
-              </span>
-              <div className="flex gap-3">
+              <div>
+                <span className="block text-sm font-semibold text-ink-primary mb-2">
+                  Você recomendaria este livro?
+                </span>
+                <div className="flex gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setWouldRecommend(true)}
+                    className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border text-sm font-semibold ${
+                      wouldRecommend
+                        ? 'border-status-success bg-emerald-50 text-status-success'
+                        : 'border-slate-300 text-ink-secondary'
+                    }`}
+                  >
+                    <ThumbsUp className="w-4 h-4" />
+                    <span>Sim, recomendo</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setWouldRecommend(false)}
+                    className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border text-sm font-semibold ${
+                      !wouldRecommend
+                        ? 'border-status-danger bg-red-50 text-status-danger'
+                        : 'border-slate-300 text-ink-secondary'
+                    }`}
+                  >
+                    <ThumbsDown className="w-4 h-4" />
+                    <span>Não recomendaria</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap justify-end gap-3 pt-2">
                 <button
                   type="button"
-                  onClick={() => setWouldRecommend(true)}
-                  className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border text-sm font-semibold ${
-                    wouldRecommend
-                      ? 'border-status-success bg-emerald-50 text-status-success'
-                      : 'border-slate-300 text-ink-secondary'
-                  }`}
+                  onClick={() => setEditingBookId(null)}
+                  className="px-5 py-2.5 rounded-lg border border-slate-300 text-ink-primary font-semibold text-sm hover:bg-slate-50"
                 >
-                  <ThumbsUp className="w-4 h-4" />
-                  <span>Sim, recomendo</span>
+                  Cancelar
                 </button>
                 <button
-                  type="button"
-                  onClick={() => setWouldRecommend(false)}
-                  className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border text-sm font-semibold ${
-                    !wouldRecommend
-                      ? 'border-status-danger bg-red-50 text-status-danger'
-                      : 'border-slate-300 text-ink-secondary'
-                  }`}
+                  type="submit"
+                  disabled={busy}
+                  className="px-6 py-2.5 rounded-lg bg-brand-primary hover:bg-brand-secondary text-white font-semibold text-sm"
                 >
-                  <ThumbsDown className="w-4 h-4" />
-                  <span>Não recomendaria</span>
+                  Publicar resenha
                 </button>
               </div>
-            </div>
-
-            <div className="flex flex-wrap justify-end gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setEditingBookId(null)}
-                className="px-5 py-2.5 rounded-lg border border-slate-300 text-ink-primary font-semibold text-sm hover:bg-slate-50"
-              >
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                className="px-6 py-2.5 rounded-lg bg-brand-primary hover:bg-brand-secondary text-white font-semibold text-sm"
-              >
-                Publicar resenha
-              </button>
-            </div>
+            </fieldset>
           </form>
         </section>
       )}
@@ -308,7 +324,10 @@ export const MyReviews: React.FC = () => {
                       </div>
                       <p className="text-xs text-ink-secondary">{book.author}</p>
 
-                      <div className="flex items-center gap-1 mt-2" aria-label={`Nota: ${review.rating} de 5`}>
+                      <div
+                        className="flex items-center gap-1 mt-2"
+                        aria-label={`Nota: ${review.rating} de 5`}
+                      >
                         {[1, 2, 3, 4, 5].map((n) => (
                           <Star
                             key={n}
@@ -340,9 +359,7 @@ export const MyReviews: React.FC = () => {
                 </div>
 
                 <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-ink-secondary">
-                  <span>
-                    Publicada em {new Date(review.createdAt + 'T12:00:00').toLocaleDateString('pt-BR')}
-                  </span>
+                  <span>Publicada em {new Date(review.createdAt).toLocaleDateString('pt-BR')}</span>
                   <span
                     className={`font-semibold ${
                       review.wouldRecommend ? 'text-status-success' : 'text-status-danger'

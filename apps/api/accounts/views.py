@@ -4,7 +4,7 @@ from django.contrib.auth import logout as session_logout
 from django.http import HttpResponse, JsonResponse
 from django.middleware.csrf import get_token
 
-from .http import ApiError, api_view, read_json
+from .http import ApiError, api_view, read_json, valid_identifier
 from .selectors import classes_for, profiles_visible_to
 from .serializers import serialize_class, serialize_profile
 from .services import authenticate_account, create_account, update_profile
@@ -64,6 +64,8 @@ def users(request):
 
 @api_view(["GET"], authenticated=True)
 def user_detail(request, profile_id):
+    if not valid_identifier(profile_id):
+        raise ApiError("Usuário não encontrado.", status=404)
     viewer = request.account_profile
     profile = profiles_visible_to(viewer).filter(pk=profile_id).first()
     if profile is None:

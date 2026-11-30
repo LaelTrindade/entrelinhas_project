@@ -16,17 +16,47 @@ class ApiError(Exception):
         super().__init__(message)
 
 
+def valid_text(value):
+    if not isinstance(value, str) or "\x00" in value:
+        return False
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
+def valid_identifier(value):
+    return valid_text(value) and 0 < len(value) <= 64
+
+
+def validate_json_text(data):
+    pending = [(data, 0)]
+    while pending:
+        value, depth = pending.pop()
+        if depth > 64:
+            raise ApiError("JSON inválido. Reduza a profundidade dos dados enviados.")
+        if isinstance(value, str) and not valid_text(value):
+            raise ApiError("O texto contém caracteres inválidos. Revise os dados enviados.")
+        if isinstance(value, dict):
+            pending.extend((item, depth + 1) for item in value.keys())
+            pending.extend((item, depth + 1) for item in value.values())
+        elif isinstance(value, list):
+            pending.extend((item, depth + 1) for item in value)
+
+
 def read_json(request, allowed_fields):
     if request.content_type != "application/json":
         raise ApiError("Envie os dados no formato JSON.", status=415)
     try:
         data = json.loads(request.body)
-    except (ValueError, UnicodeDecodeError) as error:
+    except (ValueError, UnicodeDecodeError, RecursionError) as error:
         raise ApiError("JSON inválido. Verifique os dados enviados.") from error
     except RequestDataTooBig as error:
         raise ApiError("Os dados enviados excedem o limite permitido.", status=413) from error
     if not isinstance(data, dict):
         raise ApiError("Envie um objeto JSON.")
+    validate_json_text(data)
     unexpected = set(data) - set(allowed_fields)
     if unexpected:
         raise ApiError(

@@ -30,7 +30,7 @@ Também é possível preencher manualmente o arquivo a partir de `apps/api/.env.
 
 ## Isolamento das tabelas
 
-O schema padrão é `entrelinhas`. `db:prepare` cria esse schema e revoga acesso de `PUBLIC` e dos papéis `anon`, `authenticated` e `service_role`, quando existem. As migrations criam nele as tabelas do Django e do módulo de contas. Os schemas gerenciados pelo Supabase, como `auth` e `storage`, permanecem sob responsabilidade da plataforma.
+O schema padrão é `entrelinhas`. `db:prepare` cria esse schema e revoga acesso de `PUBLIC` e dos papéis `anon`, `authenticated` e `service_role`, quando existem. As migrations criam nele as tabelas do Django e de todos os módulos pedagógicos. Os schemas gerenciados pelo Supabase, como `auth` e `storage`, permanecem sob responsabilidade da plataforma.
 
 O `search_path` contém somente o schema da aplicação: se ele estiver ausente, a execução não cria tabelas silenciosamente em `public`. Para visualizar as tabelas no painel, selecione `entrelinhas` no seletor de schema do Table Editor. Mantenha esse schema fora dos schemas expostos pela Data API; o acesso dos alunos e professores ocorre pelos endpoints Django.
 
@@ -44,7 +44,7 @@ Com `DATABASE_URL` ausente ou vazia, o projeto usa `apps/api/db.sqlite3`; `DJANG
 
 Após as migrations, crie as contas pelo cadastro e use `npm run createsuperuser` para criar o administrador e organizar os vínculos de turma. O comando `seed:demo` é exclusivo de bancos locais e é recusado para bancos remotos, mesmo com `DEBUG=true`.
 
-Acervo, redações, avaliações e mensagens ainda usam dados demonstrativos no navegador. Conectar PostgreSQL persiste os modelos já implementados no servidor; não cria automaticamente os módulos de negócio restantes.
+As migrations incluem contas, turmas, sessões, acervo, leituras, resenhas, redações, análises demonstrativas, avaliações, comunicação e notificações. O cadastro de dados iniciais no banco remoto deve ser feito pelas interfaces da aplicação ou pelo administrador; contas de demonstração ficam restritas ao desenvolvimento local.
 
 ## Testes
 

@@ -17,12 +17,16 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import type { AuthResult } from '../contexts/authState';
+import { apiErrorMessage } from '../services/apiClient';
 import type { User, AppNotification } from '../types';
 
 interface DashboardLayoutProps {
   user: User;
   notifications?: AppNotification[];
-  onMarkAllRead?: () => void;
+  onMarkAllRead?: () => Promise<void>;
+  dataLoading: boolean;
+  dataError: string;
+  onReload: () => void;
   onLogout: () => Promise<AuthResult>;
   isLoggingOut: boolean;
   logoutError: string | null;
@@ -35,11 +39,28 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   onLogout,
   isLoggingOut,
   logoutError,
+  dataLoading,
+  dataError,
+  onReload,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const navigate = useNavigate();
+  const [markingRead, setMarkingRead] = useState(false);
+  const [notificationError, setNotificationError] = useState('');
+  const markRead = async () => {
+    if (!onMarkAllRead || markingRead) return;
+    setMarkingRead(true);
+    setNotificationError('');
+    try {
+      await onMarkAllRead();
+    } catch (error) {
+      setNotificationError(apiErrorMessage(error));
+    } finally {
+      setMarkingRead(false);
+    }
+  };
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
@@ -121,10 +142,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
       {/* Drawer Mobile */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 md:hidden flex">
-          <div
-            className="fixed inset-0 bg-slate-900/50"
-            onClick={() => setMobileMenuOpen(false)}
-          />
+          <div className="fixed inset-0 bg-slate-900/50" onClick={() => setMobileMenuOpen(false)} />
           <div className="relative flex flex-col w-72 max-w-xs bg-surface-card h-full shadow-xl z-10">
             <div className="flex items-center justify-between h-16 px-5 border-b border-slate-200">
               <span className="font-bold text-lg text-brand-primary">Entrelinhas</span>
@@ -195,13 +213,19 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
                     <span className="font-semibold text-sm">Notificações</span>
                     {unreadCount > 0 && onMarkAllRead && (
                       <button
-                        onClick={onMarkAllRead}
+                        onClick={() => void markRead()}
+                        disabled={markingRead}
                         className="text-xs text-brand-secondary hover:underline"
                       >
                         Marcar como lidas
                       </button>
                     )}
                   </div>
+                  {notificationError && (
+                    <p role="alert" className="p-3 text-sm text-status-danger">
+                      {notificationError}
+                    </p>
+                  )}
                   <div className="max-h-72 overflow-y-auto divide-y divide-slate-100">
                     {notifications.length === 0 ? (
                       <p className="px-4 py-6 text-sm text-ink-secondary text-center">
@@ -247,7 +271,9 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
                     {user.name}
                   </p>
                   <p className="text-xs text-ink-secondary">
-                    {user.role === 'student' ? user.classGroup || 'Aluno EJA' : user.subjectArea || 'Professor(a)'}
+                    {user.role === 'student'
+                      ? user.classGroup || 'Aluno EJA'
+                      : user.subjectArea || 'Professor(a)'}
                   </p>
                 </div>
                 <ChevronDown className="w-4 h-4 text-ink-secondary" />
@@ -287,8 +313,36 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
 
         {/* Área Central de Conteúdo */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
-          {logoutError && <div role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-status-danger">{logoutError}</div>}
-          <Outlet />
+          {logoutError && (
+            <div
+              role="alert"
+              className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-status-danger"
+            >
+              {logoutError}
+            </div>
+          )}
+          {dataError && (
+            <div
+              role="alert"
+              className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-status-danger"
+            >
+              <p>{dataError}</p>
+              <button
+                type="button"
+                onClick={onReload}
+                className="mt-2 min-h-[44px] font-semibold underline"
+              >
+                Tentar carregar novamente
+              </button>
+            </div>
+          )}
+          {dataLoading ? (
+            <p role="status" className="p-8 text-center text-ink-secondary">
+              {dataError ? 'Os dados ainda não estão disponíveis.' : 'Carregando seus dados…'}
+            </p>
+          ) : (
+            <Outlet key={user.id} />
+          )}
         </main>
       </div>
     </div>

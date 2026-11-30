@@ -8,6 +8,7 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connection, transaction
+from library.demo import seed_catalog
 
 DEMO_PASSWORD = "EntrelinhasDemo2026!"
 
@@ -104,4 +105,5 @@ class Command(BaseCommand):
                 created_count += 1
             for code in codes:
                 ClassMembership.objects.get_or_create(profile=profile, class_group=classes[code])
+        seed_catalog(Profile.objects.get(pk="teacher-1"))
         return created_count

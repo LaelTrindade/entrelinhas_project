@@ -1,0 +1,2353 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Entrelinhas — Módulos pedagógicos",
+    "version": "1.0.0",
+    "description": "Acervo, biblioteca, resenhas, redações, avaliações, comunicação e notificações persistidos no Django. Todas as operações exigem sessão. Mutações exigem X-CSRFToken e cookie csrftoken obtidos de GET /api/auth/csrf; os endpoints de autenticação estão em api-contas.openapi.json. Campos não listados são rejeitados. Listagens não são paginadas nesta versão. IDs de perfil e livro são strings opacas; os demais IDs públicos são UUID. Datas ausentes são omitidas, não retornadas como null. O diagnóstico textual permanece demonstrativo."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8000",
+      "description": "Django local"
+    }
+  ],
+  "security": [
+    {
+      "session": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Acervo"
+    },
+    {
+      "name": "Leitura e resenhas"
+    },
+    {
+      "name": "Redações"
+    },
+    {
+      "name": "Comunicação"
+    },
+    {
+      "name": "Notificações"
+    }
+  ],
+  "paths": {
+    "/api/books": {
+      "get": {
+        "operationId": "listBooks",
+        "summary": "Lista o acervo para usuários autenticados.",
+        "tags": [
+          "Acervo"
+        ],
+        "responses": {
+          "200": {
+            "description": "Operação concluída.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BooksResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          }
+        },
+        "description": "Catálogo compartilhado. canManage identifica as obras que o usuário pode editar ou excluir."
+      },
+      "post": {
+        "operationId": "createBook",
+        "summary": "Professor cadastra uma obra no acervo.",
+        "tags": [
+          "Acervo"
+        ],
+        "responses": {
+          "201": {
+            "description": "Operação concluída.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          }
+        },
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookCreateInput"
+              },
+              "example": {
+                "title": "Obra de estudo",
+                "author": "Autora",
+                "category": "Literatura",
+                "genre": "Conto",
+                "synopsis": "Texto de apresentação.",
+                "license": "Licença informada pelo responsável"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/books/{bookId}": {
+      "parameters": [
+        {
+          "name": "bookId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "maxLength": 64
+          }
+        }
+      ],
+      "patch": {
+        "operationId": "updateBook",
+        "summary": "Atualiza obra criada pelo próprio professor ou por administrador.",
+        "tags": [
+          "Acervo"
+        ],
+        "responses": {
+          "200": {
+            "description": "Operação concluída.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          }
+        },
+        "description": "Somente campos enviados são alterados. pages=null remove a quantidade de páginas; coverUrl vazio remove a URL.",
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookUpdateInput"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteBook",
+        "summary": "Exclui obra sem leituras ou resenhas vinculadas.",
+        "tags": [
+          "Acervo"
+        ],
+        "responses": {
+          "204": {
+            "description": "Operação concluída, sem corpo."
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          }
+        },
+        "description": "Somente o professor criador ou um administrador com perfil pode excluir. Leituras e resenhas nunca são apagadas em cascata.",
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ]
+      }
+    },
+    "/api/library": {
+      "get": {
+        "operationId": "listReadings",
+        "summary": "Consulta leituras dentro do escopo pedagógico autorizado.",
+        "tags": [
+          "Leitura e resenhas"
+        ],
+        "responses": {
+          "200": {
+            "description": "Operação concluída.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          }
+        },
+        "description": "Aluno vê somente suas leituras; professor vê as de alunos ativos das suas turmas ativas."
+      },
+      "post": {
+        "operationId": "addReading",
+        "summary": "Aluno adiciona livro à biblioteca ou inicia leitura.",
+        "tags": [
+          "Leitura e resenhas"
+        ],
+        "responses": {
+          "200": {
+            "description": "Operação concluída.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadingResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          }
+        },
+        "description": "Uma leitura por aluno/livro. Repetir não duplica a entrada. startImmediately=true inicia em 5% apenas quando o estado atual é want_to_read.",
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadingInput"
+              },
+              "example": {
+                "bookId": "book-1",
+                "startImmediately": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/library/{readingId}": {
+      "parameters": [
+        {
+          "name": "readingId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "patch": {
+        "operationId": "updateReadingProgress",
+        "summary": "Aluno atualiza progresso da própria leitura.",
+        "tags": [
+          "Leitura e resenhas"
+        ],
+        "responses": {
+          "200": {
+            "description": "Operação concluída.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadingResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          }
+        },
+        "description": "0 significa want_to_read; 1–99, reading; 100, completed. Datas são calculadas no servidor. Reduzir o progresso remove completedAt.",
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProgressInput"
+              },
+              "example": {
+                "progress": 100
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reviews": {
+      "get": {
+        "operationId": "listReviews",
+        "summary": "Consulta resenhas próprias ou de alunos vinculados ao professor.",
+        "tags": [
+          "Leitura e resenhas"
+        ],
+        "responses": {
+          "200": {
+            "description": "Operação concluída.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewsResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          }
+        }
+      }
+    },
+    "/api/reviews/{bookId}": {
+      "parameters": [
+        {
+          "name": "bookId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "maxLength": 64
+          }
+        }
+      ],
+      "put": {
+        "operationId": "saveReview",
+        "summary": "Aluno cria ou substitui sua resenha de livro concluído.",
+        "tags": [
+          "Leitura e resenhas"
+        ],
+        "responses": {
+          "200": {
+            "description": "Operação concluída.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          }
+        },
+        "description": "Uma resenha por aluno/livro; exige leitura atualmente concluída. O ID e createdAt existentes são preservados na atualização.",
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewInput"
+              },
+              "example": {
+                "rating": 5,
+                "opinion": "Gostei da leitura.",
+                "favoritePart": "A conclusão.",
+                "wouldRecommend": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/essays": {
+      "get": {
+        "operationId": "listEssays",
+        "summary": "Lista redações visíveis para o perfil autenticado.",
+        "tags": [
+          "Redações"
+        ],
+        "responses": {
+          "200": {
+            "description": "Operação concluída.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EssaysResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          }
+        },
+        "description": "Aluno vê todos os próprios textos. Professor vê somente textos enviados e atribuídos a ele, de alunos ativos com turma ativa compartilhada. Rascunhos são privados."
+      },
+      "post": {
+        "operationId": "createEssay",
+        "summary": "Aluno cria um rascunho com ID gerado no servidor.",
+        "tags": [
+          "Redações"
+        ],
+        "responses": {
+          "201": {
+            "description": "Operação concluída.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EssayResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          }
+        },
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftCreateInput"
+              },
+              "example": {
+                "title": "Leitura e transformação",
+                "content": "Começo do meu rascunho.",
+                "assignedTeacherId": ""
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/essays/{essayId}": {
+      "parameters": [
+        {
+          "name": "essayId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getEssay",
+        "summary": "Consulta redação no mesmo escopo autorizado da listagem.",
+        "tags": [
+          "Redações"
+        ],
+        "responses": {
+          "200": {
+            "description": "Operação concluída.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EssayResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateEssay",
+        "summary": "Aluno altera seu rascunho antes do envio.",
+        "tags": [
+          "Redações"
+        ],
+        "responses": {
+          "200": {
+            "description": "Operação concluída.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EssayResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          }
+        },
+        "description": "Somente draft e ai_analyzed são editáveis. Alterar título ou conteúdo remove aiAnalysis e retorna o estado para draft. Perfil, datas, estado, análise e avaliação não são campos de entrada.",
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftUpdateInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/essays/{essayId}/analyze": {
+      "parameters": [
+        {
+          "name": "essayId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "analyzeEssay",
+        "summary": "Gera diagnóstico demonstrativo e persiste os sete critérios.",
+        "tags": [
+          "Redações"
+        ],
+        "responses": {
+          "200": {
+            "description": "Operação concluída.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EssayResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          }
+        },
+        "description": "Exige título e pelo menos 20 palavras no texto persistido. Somente o aluno autor pode analisar draft/ai_analyzed. A análise usa regras locais no servidor, não um serviço de IA externo.",
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmptyInput"
+              },
+              "example": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/essays/{essayId}/submit": {
+      "parameters": [
+        {
+          "name": "essayId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "submitEssay",
+        "summary": "Envia redação ao professor atribuído e bloqueia edição.",
+        "tags": [
+          "Redações"
+        ],
+        "responses": {
+          "200": {
+            "description": "Operação concluída.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EssayResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          }
+        },
+        "description": "Exige título, 20 palavras e professor ativo de turma compartilhada. Transição e notificação são atômicas. Repetir o envio após pending_review/evaluated retorna o estado atual, sem duplicar aviso ou alterar submittedAt.",
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmptyInput"
+              },
+              "example": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/essays/{essayId}/evaluation": {
+      "parameters": [
+        {
+          "name": "essayId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "evaluateEssay",
+        "summary": "Professor atribuído avalia ou revisa feedback de redação enviada.",
+        "tags": [
+          "Redações"
+        ],
+        "responses": {
+          "200": {
+            "description": "Operação concluída.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EssayResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          }
+        },
+        "description": "Exige vínculo ativo com o aluno. Estado evaluated, avaliação e notificação são persistidos na mesma transação. Repetir feedback idêntico preserva a data e não duplica aviso. Omitir grade remove a nota; omitir listas/recomendações as substitui por valores vazios.",
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvaluationInput"
+              },
+              "example": {
+                "grade": 90.5,
+                "generalComments": "Boa organização das ideias.",
+                "strengths": [
+                  "Clareza"
+                ],
+                "improvements": [
+                  "Ampliar exemplos"
+                ],
+                "recommendations": "Continue praticando."
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/talk-back": {
+      "get": {
+        "operationId": "listTalkBackPosts",
+        "summary": "Lista comunicados e dúvidas autorizados nas turmas ativas.",
+        "tags": [
+          "Comunicação"
+        ],
+        "responses": {
+          "200": {
+            "description": "Operação concluída.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostsResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          }
+        },
+        "description": "Comunicados são visíveis aos membros da turma. Dúvidas são visíveis apenas ao aluno autor e professores da turma. readBy revela somente a leitura do próprio usuário."
+      },
+      "post": {
+        "operationId": "createTalkBackPost",
+        "summary": "Publica comunicado de professor ou dúvida de aluno para uma turma.",
+        "tags": [
+          "Comunicação"
+        ],
+        "responses": {
+          "201": {
+            "description": "Operação concluída.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          }
+        },
+        "description": "classId exige vínculo ativo. Tipo, autor e data vêm da sessão/servidor. A publicação marca a leitura do autor e notifica os outros destinatários autorizados atomicamente.",
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/talk-back/{postId}/replies": {
+      "parameters": [
+        {
+          "name": "postId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "replyToTalkBackPost",
+        "summary": "Responde a uma publicação visível na turma ativa.",
+        "tags": [
+          "Comunicação"
+        ],
+        "responses": {
+          "200": {
+            "description": "Operação concluída.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          }
+        },
+        "description": "Autoria e data são definidas no servidor. Nova resposta marca o post como não lido para os outros destinatários e gera notificações na mesma transação.",
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplyInput"
+              },
+              "example": {
+                "content": "Obrigado pelo retorno."
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/talk-back/{postId}/read": {
+      "parameters": [
+        {
+          "name": "postId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "markTalkBackRead",
+        "summary": "Marca a publicação como lida pelo próprio usuário.",
+        "tags": [
+          "Comunicação"
+        ],
+        "responses": {
+          "200": {
+            "description": "Operação concluída.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          }
+        },
+        "description": "Operação idempotente. Não é possível informar outro usuário no corpo.",
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmptyInput"
+              },
+              "example": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/notifications": {
+      "get": {
+        "operationId": "listNotifications",
+        "summary": "Lista somente notificações do destinatário autenticado.",
+        "tags": [
+          "Notificações"
+        ],
+        "responses": {
+          "200": {
+            "description": "Operação concluída.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          }
+        }
+      }
+    },
+    "/api/notifications/read": {
+      "post": {
+        "operationId": "markAllNotificationsRead",
+        "summary": "Marca todas as próprias notificações como lidas.",
+        "tags": [
+          "Notificações"
+        ],
+        "responses": {
+          "204": {
+            "description": "Operação concluída, sem corpo."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          }
+        },
+        "description": "Operação idempotente, sem corpo na resposta.",
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmptyInput"
+              },
+              "example": {}
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "sessionid",
+        "description": "Cookie HttpOnly gerenciado pelo Django."
+      },
+      "csrf": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-CSRFToken",
+        "description": "Token de GET /api/auth/csrf; envie também o cookie csrftoken recebido. Renove após login/cadastro."
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "EmptyInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "BookCreateInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1
+          },
+          "author": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 1
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1
+          },
+          "genre": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1
+          },
+          "synopsis": {
+            "type": "string",
+            "maxLength": 10000,
+            "minLength": 1
+          },
+          "pages": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000,
+            "nullable": true
+          },
+          "coverUrl": {
+            "type": "string",
+            "maxLength": 2048,
+            "description": "URL HTTP/HTTPS válida ou string vazia; data URLs não são aceitas."
+          },
+          "license": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1
+          }
+        },
+        "required": [
+          "title",
+          "author",
+          "category",
+          "genre",
+          "synopsis",
+          "license"
+        ]
+      },
+      "BookUpdateInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1
+          },
+          "author": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 1
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1
+          },
+          "genre": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1
+          },
+          "synopsis": {
+            "type": "string",
+            "maxLength": 10000,
+            "minLength": 1
+          },
+          "pages": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000,
+            "nullable": true
+          },
+          "coverUrl": {
+            "type": "string",
+            "maxLength": 2048,
+            "description": "URL HTTP/HTTPS válida ou string vazia; data URLs não são aceitas."
+          },
+          "license": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1
+          }
+        }
+      },
+      "Book": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1
+          },
+          "author": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 1
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1
+          },
+          "genre": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1
+          },
+          "synopsis": {
+            "type": "string",
+            "maxLength": 10000,
+            "minLength": 1
+          },
+          "coverUrl": {
+            "type": "string",
+            "maxLength": 2048,
+            "description": "URL HTTP/HTTPS válida ou string vazia; data URLs não são aceitas."
+          },
+          "license": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1
+          },
+          "pages": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000
+          },
+          "canManage": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "author",
+          "category",
+          "genre",
+          "synopsis",
+          "coverUrl",
+          "license",
+          "canManage"
+        ]
+      },
+      "ReadingInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "bookId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "startImmediately": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "bookId"
+        ]
+      },
+      "ProgressInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "progress": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "progress"
+        ]
+      },
+      "UserBook": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "bookId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "want_to_read",
+              "reading",
+              "completed"
+            ]
+          },
+          "progress": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "id",
+          "userId",
+          "bookId",
+          "status",
+          "progress"
+        ]
+      },
+      "ReviewInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "rating": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "opinion": {
+            "type": "string",
+            "maxLength": 5000,
+            "minLength": 1
+          },
+          "favoritePart": {
+            "type": "string",
+            "maxLength": 5000,
+            "minLength": 1
+          },
+          "wouldRecommend": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "rating",
+          "opinion",
+          "favoritePart",
+          "wouldRecommend"
+        ]
+      },
+      "DraftCreateInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Até 200 caracteres após remover espaços nas bordas; pode ficar vazio no rascunho."
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 50000,
+            "description": "Até 50000 caracteres após remover espaços nas bordas; envio e análise exigem 20 palavras."
+          },
+          "assignedTeacherId": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "ID de professor ativo de uma turma compartilhada. String vazia remove a atribuição no rascunho."
+          }
+        },
+        "anyOf": [
+          {
+            "required": [
+              "title"
+            ]
+          },
+          {
+            "required": [
+              "content"
+            ]
+          }
+        ],
+        "description": "Título ou conteúdo precisa conter texto não vazio. Os demais campos são opcionais."
+      },
+      "DraftUpdateInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Até 200 caracteres após remover espaços nas bordas; pode ficar vazio no rascunho."
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 50000,
+            "description": "Até 50000 caracteres após remover espaços nas bordas; envio e análise exigem 20 palavras."
+          },
+          "assignedTeacherId": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "ID de professor ativo de uma turma compartilhada. String vazia remove a atribuição no rascunho."
+          }
+        },
+        "description": "Atualização parcial. O resultado precisa manter título ou conteúdo não vazio."
+      },
+      "EvaluationInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "grade": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "multipleOf": 0.01,
+            "nullable": true,
+            "description": "Omitir ou enviar null remove a nota; no máximo duas casas decimais."
+          },
+          "generalComments": {
+            "type": "string",
+            "maxLength": 10000,
+            "minLength": 1
+          },
+          "strengths": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 1000,
+              "minLength": 1
+            },
+            "maxItems": 20,
+            "default": []
+          },
+          "improvements": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 1000,
+              "minLength": 1
+            },
+            "maxItems": 20,
+            "default": []
+          },
+          "recommendations": {
+            "type": "string",
+            "maxLength": 10000,
+            "default": ""
+          }
+        },
+        "required": [
+          "generalComments"
+        ]
+      },
+      "TeacherEvaluation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "teacherId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "teacherName": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "grade": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "multipleOf": 0.01
+          },
+          "generalComments": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "strengths": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 1000,
+              "minLength": 1
+            },
+            "maxItems": 20
+          },
+          "improvements": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 1000,
+              "minLength": 1
+            },
+            "maxItems": 20
+          },
+          "recommendations": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "evaluatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "teacherId",
+          "teacherName",
+          "generalComments",
+          "strengths",
+          "improvements",
+          "recommendations",
+          "evaluatedAt"
+        ]
+      },
+      "AIAnalysis": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "score": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "criteria": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "orthography": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "grammar": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "cohesion": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "coherence": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "structure": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "argumentation": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "clarity": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              }
+            },
+            "required": [
+              "orthography",
+              "grammar",
+              "cohesion",
+              "coherence",
+              "structure",
+              "argumentation",
+              "clarity"
+            ]
+          },
+          "strengths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "improvements": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "suggestions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "generalNotes": {
+            "type": "string",
+            "description": "Identifica o diagnóstico como demonstrativo, baseado em regras."
+          },
+          "analyzedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "score",
+          "criteria",
+          "strengths",
+          "improvements",
+          "suggestions",
+          "generalNotes",
+          "analyzedAt"
+        ]
+      },
+      "Essay": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "studentId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "studentName": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "studentClass": {
+            "type": "string",
+            "description": "Turmas ativas; para professor, somente as compartilhadas com ele."
+          },
+          "assignedTeacherId": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "String vazia quando o rascunho não possui professor."
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 50000
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "ai_analyzed",
+              "pending_review",
+              "evaluated"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "aiAnalysis": {
+            "$ref": "#/components/schemas/AIAnalysis"
+          },
+          "teacherEvaluation": {
+            "$ref": "#/components/schemas/TeacherEvaluation"
+          }
+        },
+        "required": [
+          "id",
+          "studentId",
+          "studentName",
+          "studentClass",
+          "assignedTeacherId",
+          "title",
+          "content",
+          "status",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "PostInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "classId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "subject": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 10000,
+            "minLength": 1
+          }
+        },
+        "required": [
+          "classId",
+          "subject",
+          "content"
+        ]
+      },
+      "ReplyInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "type": "string",
+            "maxLength": 10000,
+            "minLength": 1
+          }
+        },
+        "required": [
+          "content"
+        ]
+      },
+      "TalkBackReply": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "authorId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "authorName": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "authorRole": {
+            "type": "string",
+            "enum": [
+              "student",
+              "teacher"
+            ]
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "authorId",
+          "authorName",
+          "authorRole",
+          "content",
+          "createdAt"
+        ]
+      },
+      "TalkBackPost": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "authorId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "authorName": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "authorRole": {
+            "type": "string",
+            "enum": [
+              "student",
+              "teacher"
+            ]
+          },
+          "classId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "className": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "announcement",
+              "question"
+            ]
+          },
+          "subject": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "readBy": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "maxItems": 1,
+            "uniqueItems": true,
+            "description": "Vazio ou somente o ID do usuário autenticado."
+          },
+          "replies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TalkBackReply"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "authorId",
+          "authorName",
+          "authorRole",
+          "classId",
+          "className",
+          "type",
+          "subject",
+          "content",
+          "createdAt",
+          "readBy",
+          "replies"
+        ]
+      },
+      "AppNotification": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "linkTo": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "read": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "userId",
+          "title",
+          "message",
+          "linkTo",
+          "read",
+          "createdAt"
+        ]
+      },
+      "BookReview": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "bookId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "rating": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "opinion": {
+            "type": "string",
+            "maxLength": 5000,
+            "minLength": 1
+          },
+          "favoritePart": {
+            "type": "string",
+            "maxLength": 5000,
+            "minLength": 1
+          },
+          "wouldRecommend": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "userId",
+          "bookId",
+          "rating",
+          "opinion",
+          "favoritePart",
+          "wouldRecommend",
+          "createdAt"
+        ]
+      },
+      "BookResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "book": {
+            "$ref": "#/components/schemas/Book"
+          }
+        },
+        "required": [
+          "book"
+        ]
+      },
+      "BooksResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "books": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Book"
+            }
+          }
+        },
+        "required": [
+          "books"
+        ]
+      },
+      "ReadingResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "userBook": {
+            "$ref": "#/components/schemas/UserBook"
+          }
+        },
+        "required": [
+          "userBook"
+        ]
+      },
+      "LibraryResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "userBooks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserBook"
+            }
+          }
+        },
+        "required": [
+          "userBooks"
+        ]
+      },
+      "ReviewResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "review": {
+            "$ref": "#/components/schemas/BookReview"
+          }
+        },
+        "required": [
+          "review"
+        ]
+      },
+      "ReviewsResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "reviews": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookReview"
+            }
+          }
+        },
+        "required": [
+          "reviews"
+        ]
+      },
+      "EssayResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "essay": {
+            "$ref": "#/components/schemas/Essay"
+          }
+        },
+        "required": [
+          "essay"
+        ]
+      },
+      "EssaysResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "essays": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Essay"
+            }
+          }
+        },
+        "required": [
+          "essays"
+        ]
+      },
+      "PostResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "post": {
+            "$ref": "#/components/schemas/TalkBackPost"
+          }
+        },
+        "required": [
+          "post"
+        ]
+      },
+      "PostsResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "posts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TalkBackPost"
+            }
+          }
+        },
+        "required": [
+          "posts"
+        ]
+      },
+      "NotificationsResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "notifications": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AppNotification"
+            }
+          }
+        },
+        "required": [
+          "notifications"
+        ]
+      }
+    },
+    "responses": {
+      "Error400": {
+        "description": "Dados inválidos, campos não permitidos ou JSON inválido.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error401": {
+        "description": "Sessão ausente, revogada, conta inativa ou sem perfil da plataforma.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error403": {
+        "description": "Perfil sem permissão ou CSRF ausente/inválido/origem rejeitada.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error404": {
+        "description": "Recurso inexistente ou fora do escopo permitido.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error405": {
+        "description": "Método HTTP não permitido.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error409": {
+        "description": "Estado incompatível: redação bloqueada, leitura não concluída ou livro com vínculos.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error413": {
+        "description": "Corpo da requisição excede o limite aceito pelo servidor.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error415": {
+        "description": "Envie Content-Type application/json.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    }
+  }
+}

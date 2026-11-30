@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -14,9 +14,8 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../contexts/authState';
 import { useData } from '../../contexts/dataState';
-import { analyzeEssayLocally } from '../../services/aiAnalyzerService';
-import { markEvaluationAsSeen } from '../../utils/seenEvaluations';
-import type { AIAnalysis, Essay } from '../../types';
+import { apiErrorMessage } from '../../services/apiClient';
+import type { AIAnalysis } from '../../types';
 
 const CRITERIA_LABELS: { key: keyof AIAnalysis['criteria']; label: string }[] = [
   { key: 'orthography', label: '1. Ortografia' },
@@ -30,8 +29,14 @@ const CRITERIA_LABELS: { key: keyof AIAnalysis['criteria']; label: string }[] = 
 
 export const EssayEditorPage: React.FC = () => {
   const { essayId } = useParams<{ essayId: string }>();
+  return <EssayEditorForm key={essayId ?? 'nova'} />;
+};
+
+const EssayEditorForm: React.FC = () => {
+  const { essayId } = useParams<{ essayId: string }>();
   const { currentUser } = useAuth();
-  const { users, usersLoading, usersError, essays, saveEssay, submitEssayForReview } = useData();
+  const { users, usersLoading, usersError, essays, saveEssay, analyzeEssay, submitEssayForReview } =
+    useData();
   const navigate = useNavigate();
 
   const isNew = !essayId || essayId === 'nova';
@@ -39,24 +44,20 @@ export const EssayEditorPage: React.FC = () => {
 
   const teachers = users.filter((u) => u.role === 'teacher');
 
-  const [internalId] = useState<string>(() =>
-    existingEssay ? existingEssay.id : `essay-${Date.now()}`
-  );
+  const [savedId, setSavedId] = useState<string | undefined>(existingEssay?.id);
   const [title, setTitle] = useState(existingEssay?.title || '');
   const [content, setContent] = useState(existingEssay?.content || '');
-  const [selectedTeacherId, setAssignedTeacherId] = useState(existingEssay?.assignedTeacherId || '');
+  const [selectedTeacherId, setAssignedTeacherId] = useState(
+    existingEssay?.assignedTeacherId || '',
+  );
   const assignedTeacherId = teachers.some((teacher) => teacher.id === selectedTeacherId)
     ? selectedTeacherId
     : teachers[0]?.id || '';
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [action, setAction] = useState<'save' | 'analyze' | 'submit' | null>(null);
+  const busy = action !== null;
+  const isAnalyzing = action === 'analyze';
   const [feedbackMsg, setFeedbackMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
-
-  useEffect(() => {
-    if (existingEssay?.status === 'evaluated') {
-      markEvaluationAsSeen(existingEssay.id);
-    }
-  }, [existingEssay]);
 
   if (!currentUser) return null;
 
@@ -68,92 +69,68 @@ export const EssayEditorPage: React.FC = () => {
   const wordsCount = content.trim() ? content.trim().split(/\s+/).filter(Boolean).length : 0;
   const charsCount = content.length;
 
-  const buildEssayObject = (overrides?: Partial<Essay>): Essay => {
-    const now = new Date().toISOString();
-    return {
-      id: internalId,
-      studentId: currentUser.id,
-      studentName: currentUser.name,
-      studentClass: currentUser.classGroup || 'Turma EJA',
-      assignedTeacherId,
-      title: title.trim() || 'Redação sem título',
-      content,
-      status: existingEssay?.status || 'draft',
-      createdAt: existingEssay?.createdAt || now,
-      updatedAt: now,
-      submittedAt: existingEssay?.submittedAt,
-      aiAnalysis: existingEssay?.aiAnalysis,
-      teacherEvaluation: existingEssay?.teacherEvaluation,
-      ...overrides,
-    };
+  const persistDraft = async () => {
+    const saved = await saveEssay(
+      {
+        title: title.trim() || 'Redação sem título',
+        content,
+        ...(assignedTeacherId ? { assignedTeacherId } : {}),
+      },
+      savedId,
+    );
+    setSavedId(saved.id);
+    return saved;
   };
 
-  const handleSaveDraft = () => {
+  const perform = async (operation: 'save' | 'analyze' | 'submit') => {
+    if (busy || isLocked) return;
     setErrorMsg('');
+    setFeedbackMsg('');
     if (!title.trim() && !content.trim()) {
       setErrorMsg('Escreva um título ou um trecho do texto antes de salvar o rascunho.');
       return;
     }
-
-    const updated = buildEssayObject();
-    saveEssay(updated);
-    setFeedbackMsg('Rascunho salvo com sucesso no navegador!');
-    if (isNew) {
-      navigate(`/aluno/redacoes/${internalId}`, { replace: true });
+    if (operation !== 'save' && (!title.trim() || wordsCount < 20)) {
+      setErrorMsg('Informe um título e escreva pelo menos 20 palavras para analisar ou enviar.');
+      return;
+    }
+    if (operation === 'submit' && (usersLoading || usersError || !assignedTeacherId)) {
+      setErrorMsg('Solicite o vínculo com uma turma e professor antes de enviar.');
+      return;
+    }
+    setAction(operation);
+    try {
+      let saved = await persistDraft();
+      if (operation === 'analyze') saved = await analyzeEssay(saved.id);
+      if (operation === 'submit') saved = await submitEssayForReview(saved.id);
+      setFeedbackMsg(
+        operation === 'save'
+          ? 'Rascunho salvo com sucesso!'
+          : operation === 'analyze'
+            ? 'Análise demonstrativa concluída! Confira os indicadores abaixo.'
+            : 'Redação enviada com sucesso! O texto foi bloqueado e já está no painel do professor.',
+      );
+      if (isNew) navigate(`/aluno/redacoes/${saved.id}`, { replace: true });
+    } catch (failure) {
+      setErrorMsg(apiErrorMessage(failure));
+    } finally {
+      setAction(null);
     }
   };
 
-  const handleAnalyzeWithAI = () => {
-    setErrorMsg('');
-    setFeedbackMsg('');
-
-    if (!title.trim()) {
-      setErrorMsg('Informe o título da redação antes de solicitar a análise por IA.');
-      return;
-    }
-
-    if (wordsCount < 20) {
-      setErrorMsg('Escreva pelo menos 20 palavras para que a IA possa realizar uma análise útil do texto.');
-      return;
-    }
-
-    setIsAnalyzing(true);
-    setTimeout(() => {
-      const analysis = analyzeEssayLocally(title, content);
-      const updated = buildEssayObject({
-        status: 'ai_analyzed',
-        aiAnalysis: analysis,
-      });
-      saveEssay(updated);
-      setIsAnalyzing(false);
-      setFeedbackMsg('Análise demonstrativa concluída! Confira os indicadores abaixo.');
-      if (isNew) {
-        navigate(`/aluno/redacoes/${internalId}`, { replace: true });
-      }
-    }, 1100);
-  };
-
-  const handleSendToTeacher = () => {
-    setErrorMsg('');
-    if (usersLoading || usersError || !assignedTeacherId) {
-      setErrorMsg('Aguarde o carregamento ou solicite o vínculo com uma turma e professor antes de enviar.');
-      return;
-    }
-    if (!title.trim() || wordsCount < 20) {
-      setErrorMsg('Verifique se a redação possui título e conteúdo antes de enviar ao professor.');
-      return;
-    }
-
-    const updated = buildEssayObject();
-    saveEssay(updated);
-    submitEssayForReview(internalId);
-    setFeedbackMsg(
-      'Redação enviada com sucesso! O texto foi bloqueado para edição e já está no painel do professor.'
+  if (!isNew && !existingEssay)
+    return (
+      <div className="space-y-4 p-8 text-center">
+        <p>Redação não encontrada ou indisponível para sua conta.</p>
+        <button
+          type="button"
+          onClick={() => navigate('/aluno/redacoes')}
+          className="min-h-[44px] font-semibold text-brand-primary"
+        >
+          Voltar para minhas redações
+        </button>
+      </div>
     );
-    if (isNew) {
-      navigate(`/aluno/redacoes/${internalId}`, { replace: true });
-    }
-  };
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
@@ -279,7 +256,10 @@ export const EssayEditorPage: React.FC = () => {
 
           {!isLocked && (usersLoading || usersError || teachers.length === 0) && (
             <p role="status" className="text-sm text-ink-secondary">
-              {usersLoading ? 'Carregando professores da sua turma...' : usersError || 'Você pode salvar e revisar o rascunho. Para enviar, solicite à administração seu vínculo com uma turma e professor.'}
+              {usersLoading
+                ? 'Carregando professores da sua turma...'
+                : usersError ||
+                  'Você pode salvar e revisar o rascunho. Para enviar, solicite à administração seu vínculo com uma turma e professor.'}
             </p>
           )}
           {!isLocked && teachers.length > 0 && (
@@ -289,6 +269,7 @@ export const EssayEditorPage: React.FC = () => {
               </label>
               <select
                 id="teacher-select"
+                disabled={busy}
                 value={assignedTeacherId}
                 onChange={(e) => setAssignedTeacherId(e.target.value)}
                 className="text-xs px-3 py-2 rounded-lg border border-slate-300 bg-white text-ink-primary"
@@ -304,14 +285,17 @@ export const EssayEditorPage: React.FC = () => {
         </div>
 
         <div>
-          <label htmlFor="essay-title" className="block text-sm font-semibold text-ink-primary mb-1.5">
+          <label
+            htmlFor="essay-title"
+            className="block text-sm font-semibold text-ink-primary mb-1.5"
+          >
             Título da redação
           </label>
           <input
             id="essay-title"
             type="text"
-            disabled={isLocked}
-            value={title}
+            disabled={isLocked || busy}
+            value={isLocked ? (existingEssay?.title ?? title) : title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Digite um título claro para o seu texto..."
             className="w-full px-4 py-3 rounded-xl border border-slate-300 text-base font-medium text-ink-primary disabled:bg-slate-50 disabled:text-ink-secondary focus:border-brand-secondary"
@@ -336,8 +320,8 @@ export const EssayEditorPage: React.FC = () => {
           <textarea
             id="essay-body"
             rows={14}
-            disabled={isLocked}
-            value={content}
+            disabled={isLocked || busy}
+            value={isLocked ? (existingEssay?.content ?? content) : content}
             onChange={(e) => setContent(e.target.value)}
             placeholder="Escreva sua redação aqui. Organize suas ideias em parágrafos (introdução, desenvolvimento e conclusão)..."
             className="w-full p-4 sm:p-5 rounded-xl border border-slate-300 text-base leading-relaxed text-ink-primary disabled:bg-slate-50 disabled:text-ink-secondary focus:border-brand-secondary resize-y min-h-[320px]"
@@ -349,7 +333,8 @@ export const EssayEditorPage: React.FC = () => {
           <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
             <button
               type="button"
-              onClick={handleSaveDraft}
+              onClick={() => void perform('save')}
+              disabled={busy}
               className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border border-slate-300 hover:bg-slate-50 text-ink-primary font-semibold text-sm min-h-[48px]"
             >
               <Save className="w-4 h-4" />
@@ -359,8 +344,8 @@ export const EssayEditorPage: React.FC = () => {
             <div className="flex flex-wrap items-center gap-3">
               <button
                 type="button"
-                disabled={isAnalyzing}
-                onClick={handleAnalyzeWithAI}
+                disabled={busy}
+                onClick={() => void perform('analyze')}
                 className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-brand-secondary hover:bg-brand-primary text-white font-semibold text-sm min-h-[48px] disabled:opacity-60"
               >
                 {isAnalyzing ? (
@@ -379,8 +364,8 @@ export const EssayEditorPage: React.FC = () => {
               {aiAnalysis && (
                 <button
                   type="button"
-                  onClick={handleSendToTeacher}
-                disabled={usersLoading || Boolean(usersError) || !assignedTeacherId}
+                  onClick={() => void perform('submit')}
+                  disabled={busy || usersLoading || Boolean(usersError) || !assignedTeacherId}
                   className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-status-success hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm min-h-[48px]"
                 >
                   <Send className="w-4 h-4" />
@@ -491,8 +476,8 @@ export const EssayEditorPage: React.FC = () => {
               </p>
               <button
                 type="button"
-                onClick={handleSendToTeacher}
-                disabled={usersLoading || Boolean(usersError) || !assignedTeacherId}
+                onClick={() => void perform('submit')}
+                disabled={busy || usersLoading || Boolean(usersError) || !assignedTeacherId}
                 className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-status-success hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm"
               >
                 <Send className="w-4 h-4" />

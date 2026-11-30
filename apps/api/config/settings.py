@@ -22,6 +22,10 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "core.apps.CoreConfig",
     "accounts.apps.AccountsConfig",
+    "notifications.apps.NotificationsConfig",
+    "essays.apps.EssaysConfig",
+    "library.apps.LibraryConfig",
+    "communication.apps.CommunicationConfig",
 ]
 
 MIDDLEWARE = [

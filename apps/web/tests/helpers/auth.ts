@@ -39,7 +39,7 @@ export async function registerStudent(page: Page, email: string) {
   await expect(page.getByRole('button', { name: 'Sair da conta', exact: true })).toBeVisible();
 }
 
-export async function mutateApi(request: APIRequestContext, path: string, method: 'POST' | 'PATCH', data: unknown) {
+export async function mutateApi(request: APIRequestContext, path: string, method: 'POST' | 'PATCH' | 'PUT' | 'DELETE', data: unknown) {
   const csrfResponse = await request.get('/api/auth/csrf');
   expect(csrfResponse.ok()).toBeTruthy();
   const { csrfToken } = await csrfResponse.json();

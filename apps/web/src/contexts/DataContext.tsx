@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useReducer } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type {
   User,
   Book,
@@ -7,328 +7,256 @@ import type {
   Essay,
   TalkBackPost,
   AppNotification,
-  ReadingStatus,
-  TeacherEvaluation,
 } from '../types';
-import {
-  SEED_BOOKS,
-  SEED_USER_BOOKS,
-  SEED_REVIEWS,
-  SEED_ESSAYS,
-  SEED_TALKBACK,
-  SEED_NOTIFICATIONS,
-} from '../data/seedData';
 import { generateBookCover } from '../utils/bookCover';
-import { DataContext } from './dataState';
-import { essayWorkflowReducer } from './essayWorkflow';
+import {
+  DataContext,
+  type BookInput,
+  type EssayInput,
+  type EvaluationInput,
+  type ReviewInput,
+} from './dataState';
 import { useAuth } from './authState';
-import { apiRequest } from '../services/apiClient';
+import { apiRequest, apiErrorMessage } from '../services/apiClient';
 
-const STORAGE_KEYS = {
-  BOOKS: 'entrelinhas_books_v1',
-  USER_BOOKS: 'entrelinhas_user_books_v1',
-  REVIEWS: 'entrelinhas_reviews_v1',
-  ESSAYS: 'entrelinhas_essays_v1',
-  TALKBACK: 'entrelinhas_talkback_v1',
-  NOTIFICATIONS: 'entrelinhas_notifications_v1',
-};
-
-function loadFromStorage<T>(key: string, fallback: T): T {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : fallback;
-  } catch {
-    return fallback;
-  }
+interface Snapshot {
+  users: User[];
+  books: Book[];
+  userBooks: UserBook[];
+  reviews: BookReview[];
+  essays: Essay[];
+  talkBackPosts: TalkBackPost[];
+  notifications: AppNotification[];
 }
+const EMPTY: Snapshot = {
+  users: [],
+  books: [],
+  userBooks: [],
+  reviews: [],
+  essays: [],
+  talkBackPosts: [],
+  notifications: [],
+};
+const cover = (book: Book): Book => ({
+  ...book,
+  coverUrl: book.coverUrl || generateBookCover(book.title, book.author),
+});
+const upsert = <T extends { id: string }>(items: T[], item: T) =>
+  items.some((value) => value.id === item.id)
+    ? items.map((value) => (value.id === item.id ? item : value))
+    : [item, ...items];
+const bookInput = (book: BookInput) => ({
+  title: book.title,
+  author: book.author,
+  category: book.category,
+  genre: book.genre,
+  synopsis: book.synopsis,
+  pages: book.pages ?? null,
+  license: book.license,
+  coverUrl: book.coverUrl.startsWith('data:') ? '' : book.coverUrl,
+});
 
-export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { currentUser } = useAuth();
-  const [directory, setDirectory] = useState<{ owner: string; users: User[]; error: string }>({ owner: '', users: [], error: '' });
-  const [directoryVersion, setDirectoryVersion] = useState(0);
-  const owner = currentUser ? `${currentUser.id}:${directoryVersion}` : '';
-  const usersLoading = Boolean(currentUser && directory.owner !== owner);
-  const usersError = directory.owner === owner ? directory.error : '';
-  const users = currentUser
-    ? [currentUser, ...(directory.owner === owner ? directory.users.filter((user) => user.id !== currentUser.id) : [])]
-    : [];
-  const reloadUsers = () => setDirectoryVersion((version) => version + 1);
+function AccountDataProvider({ user, children }: { user: User | null; children: React.ReactNode }) {
+  const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
+  const [error, setError] = useState('');
+  const generation = useRef(0);
+  const loadController = useRef<AbortController | null>(null);
+  const lifetime = useRef(new AbortController());
+  const userId = user?.id;
 
-  useEffect(() => {
-    if (!currentUser) return;
+  const refresh = useCallback(async () => {
+    if (!userId || lifetime.current.signal.aborted) return;
+    loadController.current?.abort();
     const controller = new AbortController();
-    apiRequest<{ users: User[] }>('/api/users', { signal: controller.signal })
-      .then((data) => setDirectory({ owner, users: data.users, error: '' }))
-      .catch((error: unknown) => {
-        if (controller.signal.aborted) return;
-        setDirectory({ owner, users: [], error: error instanceof Error ? error.message : 'Não foi possível carregar os usuários.' });
+    loadController.current = controller;
+    const ticket = ++generation.current;
+    try {
+      const options = { signal: controller.signal };
+      const [users, books, library, reviews, essays, posts, notifications] = await Promise.all([
+        apiRequest<{ users: User[] }>('/api/users', options),
+        apiRequest<{ books: Book[] }>('/api/books', options),
+        apiRequest<{ userBooks: UserBook[] }>('/api/library', options),
+        apiRequest<{ reviews: BookReview[] }>('/api/reviews', options),
+        apiRequest<{ essays: Essay[] }>('/api/essays', options),
+        apiRequest<{ posts: TalkBackPost[] }>('/api/talk-back', options),
+        apiRequest<{ notifications: AppNotification[] }>('/api/notifications', options),
+      ]);
+      if (
+        controller.signal.aborted ||
+        ticket !== generation.current ||
+        lifetime.current.signal.aborted
+      )
+        return;
+      setSnapshot({
+        ...users,
+        books: books.books.map(cover),
+        ...library,
+        ...reviews,
+        ...essays,
+        talkBackPosts: posts.posts,
+        ...notifications,
       });
-    return () => controller.abort();
-  }, [currentUser, owner]);
-  const [books, setBooks] = useState<Book[]>(() => loadFromStorage(STORAGE_KEYS.BOOKS, SEED_BOOKS));
-  const [userBooks, setUserBooks] = useState<UserBook[]>(() =>
-    loadFromStorage(STORAGE_KEYS.USER_BOOKS, SEED_USER_BOOKS)
-  );
-  const [reviews, setReviews] = useState<BookReview[]>(() =>
-    loadFromStorage(STORAGE_KEYS.REVIEWS, SEED_REVIEWS)
-  );
-  const [{ essays, notifications }, dispatchWorkflow] = useReducer(essayWorkflowReducer, null, () => ({
-    essays: loadFromStorage<Essay[]>(STORAGE_KEYS.ESSAYS, SEED_ESSAYS),
-    notifications: loadFromStorage<AppNotification[]>(STORAGE_KEYS.NOTIFICATIONS, SEED_NOTIFICATIONS),
-  }));
-  const [talkBackPosts, setTalkBackPosts] = useState<TalkBackPost[]>(() =>
-    loadFromStorage(STORAGE_KEYS.TALKBACK, SEED_TALKBACK)
-  );
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.BOOKS, JSON.stringify(books));
-  }, [books]);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.USER_BOOKS, JSON.stringify(userBooks));
-  }, [userBooks]);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.REVIEWS, JSON.stringify(reviews));
-  }, [reviews]);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.ESSAYS, JSON.stringify(essays));
-  }, [essays]);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.TALKBACK, JSON.stringify(talkBackPosts));
-  }, [talkBackPosts]);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.NOTIFICATIONS, JSON.stringify(notifications));
-  }, [notifications]);
-
-  const pushNotification = (notif: Omit<AppNotification, 'id' | 'createdAt' | 'read'>) => {
-    const newNotif: AppNotification = {
-      ...notif,
-      id: `notif-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      read: false,
-      createdAt: new Date().toISOString(),
-    };
-    dispatchWorkflow({ type: 'notify', notification: newNotif });
-  };
-
-  const addBook = (bookData: Omit<Book, 'id'>) => {
-    const newBook: Book = {
-      ...bookData,
-      id: `book-${Date.now()}`,
-      coverUrl: bookData.coverUrl.trim()
-        ? bookData.coverUrl
-        : generateBookCover(bookData.title, bookData.author),
-    };
-    setBooks((prev) => [newBook, ...prev]);
-  };
-
-  const updateBook = (updated: Book) => {
-    setBooks((prev) => prev.map((b) => (b.id === updated.id ? updated : b)));
-  };
-
-  const deleteBook = (bookId: string) => {
-    setBooks((prev) => prev.filter((b) => b.id !== bookId));
-  };
-
-  const addOrStartBook = (userId: string, bookId: string, startImmediately = false) => {
-    setUserBooks((prev) => {
-      const existing = prev.find((ub) => ub.userId === userId && ub.bookId === bookId);
-      const today = new Date().toISOString().split('T')[0];
-
-      if (existing) {
-        if (startImmediately && existing.status === 'want_to_read') {
-          return prev.map((ub) =>
-            ub.id === existing.id
-              ? { ...ub, status: 'reading', progress: Math.max(ub.progress, 5), startedAt: today }
-              : ub
-          );
-        }
-        return prev;
-      }
-
-      const newEntry: UserBook = {
-        id: `ub-${Date.now()}`,
-        userId,
-        bookId,
-        status: startImmediately ? 'reading' : 'want_to_read',
-        progress: startImmediately ? 5 : 0,
-        startedAt: startImmediately ? today : undefined,
-      };
-      return [newEntry, ...prev];
-    });
-  };
-
-  const updateReadingProgress = (userBookId: string, rawProgress: number) => {
-    const clamped = Math.max(0, Math.min(100, Math.round(rawProgress)));
-    const today = new Date().toISOString().split('T')[0];
-
-    setUserBooks((prev) =>
-      prev.map((ub) => {
-        if (ub.id !== userBookId) return ub;
-        let status: ReadingStatus;
-        let startedAt = ub.startedAt;
-        let completedAt = ub.completedAt;
-
-        if (clamped >= 100) {
-          status = 'completed';
-          startedAt = startedAt || today;
-          completedAt = completedAt || today;
-        } else if (clamped > 0) {
-          status = 'reading';
-          startedAt = startedAt || today;
-          completedAt = undefined;
-        } else {
-          status = 'want_to_read';
-          completedAt = undefined;
-        }
-
-        return { ...ub, progress: clamped, status, startedAt, completedAt };
-      })
-    );
-  };
-
-  const saveReview = (reviewInput: Omit<BookReview, 'id' | 'createdAt'> & { id?: string }) => {
-    const today = new Date().toISOString().split('T')[0];
-    setReviews((prev) => {
-      const existing = prev.find(
-        (r) => r.id === reviewInput.id || (r.userId === reviewInput.userId && r.bookId === reviewInput.bookId)
-      );
-      if (existing) {
-        return prev.map((r) => (r.id === existing.id ? { ...r, ...reviewInput } : r));
-      }
-      return [
-        {
-          ...reviewInput,
-          id: `rev-${Date.now()}`,
-          createdAt: today,
-        },
-        ...prev,
-      ];
-    });
-  };
-
-  const saveEssay = (essay: Essay) => {
-    dispatchWorkflow({ type: 'save', essay });
-  };
-
-  const submitEssayForReview = (essayId: string) => {
-    dispatchWorkflow({
-      type: 'submit',
-      essayId,
-      now: new Date().toISOString(),
-      notificationId: `notif-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
-    });
-  };
-
-  const evaluateEssay = (essayId: string, evaluation: TeacherEvaluation) => {
-    dispatchWorkflow({
-      type: 'evaluate',
-      essayId,
-      evaluation,
-      notificationId: `notif-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
-    });
-  };
-
-  const addTalkBackPost = (post: Omit<TalkBackPost, 'id' | 'createdAt' | 'readBy' | 'replies'>) => {
-    const newPost: TalkBackPost = {
-      ...post,
-      id: `tb-${Date.now()}`,
-      createdAt: new Date().toISOString(),
-      readBy: [post.authorId],
-      replies: [],
-    };
-    setTalkBackPosts((prev) => [newPost, ...prev]);
-
-    if (post.type === 'announcement') {
-      users
-        .filter((u) => u.role === 'student')
-        .forEach((student) => {
-          pushNotification({
-            userId: student.id,
-            title: 'Novo comunicado publicado',
-            message: `${post.authorName}: ${post.subject}`,
-            linkTo: '/aluno/talk-back',
-          });
-        });
-    } else {
-      users
-        .filter((u) => u.role === 'teacher')
-        .forEach((teacher) => {
-          pushNotification({
-            userId: teacher.id,
-            title: 'Nova dúvida de aluno',
-            message: `${post.authorName}: ${post.subject}`,
-            linkTo: '/professor/talk-back',
-          });
-        });
+      setError('');
+    } catch (failure) {
+      if (
+        controller.signal.aborted ||
+        ticket !== generation.current ||
+        lifetime.current.signal.aborted
+      )
+        return;
+      setError(apiErrorMessage(failure));
     }
-  };
+  }, [userId]);
 
-  const addTalkBackReply = (
-    postId: string,
-    reply: { authorId: string; authorName: string; authorRole: 'student' | 'teacher'; content: string }
+  useEffect(() => {
+    const controller = new AbortController();
+    lifetime.current = controller;
+    const initialTimer = window.setTimeout(() => {
+      void refresh();
+    }, 0);
+    const onFocus = () => {
+      if (!document.hidden) void refresh();
+    };
+    const timer = window.setInterval(onFocus, 15000);
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onFocus);
+    return () => {
+      controller.abort();
+      loadController.current?.abort();
+      window.clearTimeout(initialTimer);
+      window.clearInterval(timer);
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onFocus);
+    };
+  }, [refresh]);
+
+  const data = snapshot ?? EMPTY;
+  const reload = () => {
+    void refresh();
+  };
+  const mutate = async <T,>(
+    path: string,
+    method: 'POST' | 'PATCH' | 'PUT' | 'DELETE',
+    body?: unknown,
   ) => {
-    setTalkBackPosts((prev) =>
-      prev.map((post) => {
-        if (post.id !== postId) return post;
-        return {
-          ...post,
-          readBy: [reply.authorId],
-          replies: [
-            ...post.replies,
-            {
-              ...reply,
-              id: `rep-${Date.now()}`,
-              createdAt: new Date().toISOString(),
-            },
-          ],
-        };
-      })
+    // Uma leitura iniciada antes da gravação não deve substituir seu resultado.
+    generation.current++;
+    loadController.current?.abort();
+    const result = await apiRequest<T>(path, { method, body, signal: lifetime.current.signal });
+    generation.current++;
+    loadController.current?.abort();
+    return result;
+  };
+  const update = <K extends keyof Snapshot>(key: K, value: Snapshot[K][number]) => {
+    setSnapshot((previous) =>
+      previous
+        ? { ...previous, [key]: upsert(previous[key] as { id: string }[], value) }
+        : previous,
     );
   };
-
-  const markTalkBackAsRead = (postId: string, userId: string) => {
-    setTalkBackPosts((prev) =>
-      prev.map((post) => {
-        if (post.id !== postId || post.readBy.includes(userId)) return post;
-        return { ...post, readBy: [...post.readBy, userId] };
-      })
+  const addBook = async (input: BookInput) => {
+    const { book } = await mutate<{ book: Book }>('/api/books', 'POST', bookInput(input));
+    const displayed = cover(book);
+    update('books', displayed);
+    return displayed;
+  };
+  const updateBook = async (input: Book) => {
+    const { book } = await mutate<{ book: Book }>(
+      `/api/books/${input.id}`,
+      'PATCH',
+      bookInput(input),
+    );
+    const displayed = cover(book);
+    update('books', displayed);
+    return displayed;
+  };
+  const deleteBook = async (id: string) => {
+    await mutate(`/api/books/${id}`, 'DELETE');
+    setSnapshot((previous) =>
+      previous ? { ...previous, books: previous.books.filter((book) => book.id !== id) } : previous,
     );
   };
-
-  const markAllNotificationsRead = (userId: string) => {
-    dispatchWorkflow({ type: 'markRead', userId });
+  const addOrStartBook = async (bookId: string, startImmediately = false) => {
+    const { userBook } = await mutate<{ userBook: UserBook }>('/api/library', 'POST', {
+      bookId,
+      startImmediately,
+    });
+    update('userBooks', userBook);
+    return userBook;
   };
-
-  const resetDemoData = () => {
-    setBooks(SEED_BOOKS);
-    setUserBooks(SEED_USER_BOOKS);
-    setReviews(SEED_REVIEWS);
-    dispatchWorkflow({ type: 'reset', essays: SEED_ESSAYS, notifications: SEED_NOTIFICATIONS });
-    setTalkBackPosts(SEED_TALKBACK);
+  const updateReadingProgress = async (id: string, progress: number) => {
+    const { userBook } = await mutate<{ userBook: UserBook }>(`/api/library/${id}`, 'PATCH', {
+      progress,
+    });
+    update('userBooks', userBook);
+    return userBook;
   };
-
-  const visibleUserIds = new Set(users.map((user) => user.id));
-  const visibleEssays = essays.filter((essay) => currentUser?.role === 'teacher'
-    ? essay.assignedTeacherId === currentUser.id && visibleUserIds.has(essay.studentId)
-    : essay.studentId === currentUser?.id);
+  const saveReview = async ({ bookId, ...input }: ReviewInput) => {
+    const { review } = await mutate<{ review: BookReview }>(`/api/reviews/${bookId}`, 'PUT', input);
+    update('reviews', review);
+    return review;
+  };
+  const saveEssay = async (input: EssayInput, id?: string) => {
+    const { essay } = await mutate<{ essay: Essay }>(
+      id ? `/api/essays/${id}` : '/api/essays',
+      id ? 'PATCH' : 'POST',
+      input,
+    );
+    update('essays', essay);
+    return essay;
+  };
+  const essayAction = async (id: string, action: string, body: unknown = {}) => {
+    const { essay } = await mutate<{ essay: Essay }>(`/api/essays/${id}/${action}`, 'POST', body);
+    update('essays', essay);
+    return essay;
+  };
+  const postAction = async (path: string, body: unknown) => {
+    const { post } = await mutate<{ post: TalkBackPost }>(path, 'POST', body);
+    update('talkBackPosts', post);
+    return post;
+  };
+  const markTalkBackAsRead = async (id: string) => {
+    const { post } = await mutate<{ post: TalkBackPost }>(`/api/talk-back/${id}/read`, 'POST', {});
+    setSnapshot((previous) =>
+      previous
+        ? {
+            ...previous,
+            talkBackPosts: previous.talkBackPosts.map((item) =>
+              item.id === id ? { ...item, readBy: post.readBy } : item,
+            ),
+          }
+        : previous,
+    );
+    return post;
+  };
+  const markAllNotificationsRead = async () => {
+    await mutate('/api/notifications/read', 'POST', {});
+    setSnapshot((previous) =>
+      previous
+        ? {
+            ...previous,
+            notifications: previous.notifications.map((item) => ({ ...item, read: true })),
+          }
+        : previous,
+    );
+  };
 
   return (
     <DataContext.Provider
       value={{
-        users,
-        books,
-        userBooks: userBooks.filter((entry) => visibleUserIds.has(entry.userId)),
-        reviews: reviews.filter((review) => visibleUserIds.has(review.userId)),
-        essays: visibleEssays,
-        talkBackPosts: talkBackPosts.filter((post) => visibleUserIds.has(post.authorId)),
-        notifications,
-        usersLoading,
-        usersError,
-        reloadUsers,
+        ...data,
+        users: user
+          ? [
+              data.users.find((item) => item.id === user.id) ?? user,
+              ...data.users.filter((item) => item.id !== user.id),
+            ]
+          : [],
+        isLoading: Boolean(user && !snapshot),
+        error,
+        reload,
+        usersLoading: Boolean(user && !snapshot),
+        usersError: error,
+        reloadUsers: reload,
         addBook,
         updateBook,
         deleteBook,
@@ -336,16 +264,25 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         updateReadingProgress,
         saveReview,
         saveEssay,
-        submitEssayForReview,
-        evaluateEssay,
-        addTalkBackPost,
-        addTalkBackReply,
+        analyzeEssay: (id) => essayAction(id, 'analyze'),
+        submitEssayForReview: (id) => essayAction(id, 'submit'),
+        evaluateEssay: (id: string, input: EvaluationInput) => essayAction(id, 'evaluation', input),
+        addTalkBackPost: (input) => postAction('/api/talk-back', input),
+        addTalkBackReply: (id, content) => postAction(`/api/talk-back/${id}/replies`, { content }),
         markTalkBackAsRead,
         markAllNotificationsRead,
-        resetDemoData,
       }}
     >
       {children}
     </DataContext.Provider>
+  );
+}
+
+export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { currentUser } = useAuth();
+  return (
+    <AccountDataProvider key={currentUser?.id ?? 'anonymous'} user={currentUser}>
+      {children}
+    </AccountDataProvider>
   );
 };
