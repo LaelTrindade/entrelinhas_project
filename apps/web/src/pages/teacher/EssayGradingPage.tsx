@@ -183,7 +183,7 @@ const EssayGradingForm: React.FC = () => {
                       Análise Preliminar da IA (Referência)
                     </h2>
                     <p className="text-xs text-ink-secondary">
-                      Nota demonstrativa: <strong>{essay.aiAnalysis.score}/100</strong>
+                      Indicador orientativo: <strong>{essay.aiAnalysis.score}/100</strong>
                     </p>
                   </div>
                 </div>

@@ -50,6 +50,7 @@ export interface BookReview {
 export type EssayStatus = 'draft' | 'ai_analyzed' | 'pending_review' | 'evaluated';
 
 export interface AIAnalysis {
+  provider?: 'gemini';
   score: number;
   criteria: {
     orthography: number;

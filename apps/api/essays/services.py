@@ -3,6 +3,7 @@ from decimal import Decimal, InvalidOperation
 from accounts.http import ApiError
 from accounts.models import Profile
 from accounts.selectors import profiles_visible_to
+from django.core.cache import cache
 from django.db import transaction
 from django.utils import timezone
 from notifications.services import notify
@@ -99,15 +100,27 @@ def validate_ready(essay):
         invalid("content", "Escreva pelo menos 20 palavras.")
 
 
-@transaction.atomic
 def analyze_essay(profile, essay_id):
-    essay = owned_essay(profile, essay_id)
-    ensure_editable(essay)
-    validate_ready(essay)
-    essay.ai_analysis = analyze_text(essay.title, essay.content)
-    essay.status = Essay.Status.ANALYZED
-    essay.save(update_fields=["ai_analysis", "status", "updated_at"])
-    return essay
+    with transaction.atomic():
+        essay = owned_essay(profile, essay_id)
+        ensure_editable(essay)
+        validate_ready(essay)
+        if essay.ai_analysis and essay.ai_analysis.get("provider") == "gemini":
+            return essay
+        revision = essay.updated_at
+    if not cache.add(f"essay-analysis:{profile.pk}", True, timeout=10):
+        raise ApiError("Aguarde alguns segundos antes de analisar novamente.", status=429)
+    # A chamada externa ocorre sem transação ou bloqueio da redação.
+    analysis = analyze_text(essay.title, essay.content)
+    with transaction.atomic():
+        essay = owned_essay(profile, essay_id)
+        ensure_editable(essay)
+        if essay.updated_at != revision:
+            raise ApiError("A redação mudou durante a análise. Analise a versão atual.", status=409)
+        essay.ai_analysis = analysis
+        essay.status = Essay.Status.ANALYZED
+        essay.save(update_fields=["ai_analysis", "status", "updated_at"])
+        return essay
 
 
 @transaction.atomic

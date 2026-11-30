@@ -138,11 +138,12 @@ function AccountDataProvider({ user, children }: { user: User | null; children: 
     path: string,
     method: 'POST' | 'PATCH' | 'PUT' | 'DELETE',
     body?: unknown,
+    timeoutMs?: number,
   ) => {
     // Uma leitura iniciada antes da gravação não deve substituir seu resultado.
     generation.current++;
     loadController.current?.abort();
-    const result = await apiRequest<T>(path, { method, body, signal: lifetime.current.signal });
+    const result = await apiRequest<T>(path, { method, body, timeoutMs, signal: lifetime.current.signal });
     generation.current++;
     loadController.current?.abort();
     return result;
@@ -206,7 +207,9 @@ function AccountDataProvider({ user, children }: { user: User | null; children: 
     return essay;
   };
   const essayAction = async (id: string, action: string, body: unknown = {}) => {
-    const { essay } = await mutate<{ essay: Essay }>(`/api/essays/${id}/${action}`, 'POST', body);
+    const { essay } = await mutate<{ essay: Essay }>(
+      `/api/essays/${id}/${action}`, 'POST', body, action === 'analyze' ? 50000 : undefined,
+    );
     update('essays', essay);
     return essay;
   };

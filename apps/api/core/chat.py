@@ -1,41 +1,23 @@
-import json
-import os
-from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
-
 from accounts.http import ApiError, api_view, read_json
 from accounts.models import Profile
 from django.core.cache import cache
 from django.http import JsonResponse
 
+from .gemini import generate_text
 from .models import ChatTurn
-
-EDGE_URL = "https://fvvmccpcgwwdqferxnfo.supabase.co/functions/v1/entrelinhas-chat"
 
 
 def generate_reply(contents):
-    token = os.environ.get("CHAT_BACKEND_TOKEN")
-    if not token:
-        raise ApiError("O assistente ainda não está configurado.", status=503)
-    request = Request(
-        EDGE_URL,
-        data=json.dumps({"contents": contents}).encode(),
-        headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+    return generate_text(
+        contents,
+        instruction=(
+            "Você é o assistente de estudos do Entrelinhas para jovens e adultos da EJA. "
+            "Responda em português do Brasil, com linguagem clara, respeitosa e sem infantilizar. "
+            "Ajude a compreender leituras e desenvolver a escrita com exemplos e perguntas. "
+            "Você só tem acesso às mensagens desta conversa. Não invente dados do aluno. "
+            "Use texto simples, com respostas de até 600 palavras."
+        ),
     )
-    try:
-        with urlopen(request, timeout=40) as response:
-            answer = json.load(response)["answer"]
-            if not isinstance(answer, str) or not answer.strip():
-                raise ValueError
-            return answer
-    except HTTPError as error:
-        if error.code == 429:
-            raise ApiError("Limite do assistente atingido. Tente mais tarde.", status=429) from None
-        if error.code == 422:
-            raise ApiError("Tente reformular a pergunta.", status=422) from None
-        raise ApiError("O assistente está indisponível. Tente novamente.", status=503) from None
-    except (OSError, URLError, ValueError, KeyError, TypeError):
-        raise ApiError("Falha ao receber a resposta. Tente novamente.", status=502) from None
 
 
 @api_view(["GET", "POST"], authenticated=True)
@@ -54,8 +36,16 @@ def chat(request):
     cooldown = f"chat:{request.account_profile.pk}"
     if not cache.add(cooldown, True, timeout=5):
         raise ApiError("Aguarde alguns segundos antes de enviar novamente.", status=429)
+    history = []
+    history_bytes = len(question.encode())
+    for turn in turns.order_by("-id")[:6]:
+        turn_bytes = len(turn.question.encode()) + len(turn.answer.encode())
+        if history_bytes + turn_bytes > 100_000:
+            break
+        history.append(turn)
+        history_bytes += turn_bytes
     contents = []
-    for turn in reversed(list(turns.order_by("-id")[:6])):
+    for turn in reversed(history):
         contents.append({"role": "user", "parts": [{"text": turn.question}]})
         contents.append({"role": "model", "parts": [{"text": turn.answer}]})
     contents.append({"role": "user", "parts": [{"text": question}]})

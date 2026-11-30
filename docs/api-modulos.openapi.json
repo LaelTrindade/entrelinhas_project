@@ -3,7 +3,7 @@
   "info": {
     "title": "Entrelinhas — Módulos pedagógicos",
     "version": "1.0.0",
-    "description": "Acervo, biblioteca, resenhas, redações, avaliações, comunicação e notificações persistidos no Django. Todas as operações exigem sessão. Mutações exigem X-CSRFToken e cookie csrftoken obtidos de GET /api/auth/csrf; os endpoints de autenticação estão em api-contas.openapi.json. Campos não listados são rejeitados. Listagens não são paginadas nesta versão. IDs de perfil e livro são strings opacas; os demais IDs públicos são UUID. Datas ausentes são omitidas, não retornadas como null. O diagnóstico textual permanece demonstrativo."
+    "description": "Acervo, biblioteca, resenhas, redações, avaliações, comunicação e notificações persistidos no Django. Todas as operações exigem sessão. Mutações exigem X-CSRFToken e cookie csrftoken obtidos de GET /api/auth/csrf; os endpoints de autenticação estão em api-contas.openapi.json. Campos não listados são rejeitados. Listagens não são paginadas nesta versão. IDs de perfil e livro são strings opacas; os demais IDs públicos são UUID. Datas ausentes são omitidas, não retornadas como null. A análise orientativa usa Gemini pela Edge Function do Supabase."
   },
   "servers": [
     {
@@ -696,7 +696,7 @@
       ],
       "post": {
         "operationId": "analyzeEssay",
-        "summary": "Gera diagnóstico demonstrativo e persiste os sete critérios.",
+        "summary": "Analisa com Gemini e persiste os sete critérios.",
         "tags": [
           "Redações"
         ],
@@ -734,9 +734,59 @@
           },
           "415": {
             "$ref": "#/components/responses/Error415"
+          },
+          "422": {
+            "description": "Conteúdo recusado pelo provedor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Intervalo mínimo ou cota atingida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Resposta inválida ou incompleta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Serviço indisponível ou configuração pendente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Tempo de espera excedido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
-        "description": "Exige título e pelo menos 20 palavras no texto persistido. Somente o aluno autor pode analisar draft/ai_analyzed. A análise usa regras locais no servidor, não um serviço de IA externo.",
+        "description": "Exige título e pelo menos 20 palavras no texto persistido. Somente o aluno autor pode analisar draft/ai_analyzed. Usa Gemini pela Edge Function, valida a resposta e reutiliza a análise quando o texto não mudou. Falhas preservam o rascunho; alterações concorrentes retornam 409.",
         "security": [
           {
             "session": [],
@@ -1771,11 +1821,18 @@
           },
           "generalNotes": {
             "type": "string",
-            "description": "Identifica o diagnóstico como demonstrativo, baseado em regras."
+            "description": "Observações orientativas e aviso de que a IA não substitui o professor."
           },
           "analyzedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "gemini"
+            ],
+            "description": "Ausente nos diagnósticos demonstrativos anteriores."
           }
         },
         "required": [

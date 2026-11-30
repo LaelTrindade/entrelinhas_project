@@ -57,7 +57,7 @@ export const EssaysPage: React.FC = () => {
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-brand-primary">Minhas Redações</h1>
           <p className="text-ink-secondary mt-1">
-            Escreva seus textos, utilize a análise demonstrativa por IA e acompanhe o retorno dos
+            Escreva seus textos, utilize a análise com IA e acompanhe o retorno dos
             professores.
           </p>
         </div>

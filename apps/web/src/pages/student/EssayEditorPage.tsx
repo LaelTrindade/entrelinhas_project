@@ -107,7 +107,7 @@ const EssayEditorForm: React.FC = () => {
         operation === 'save'
           ? 'Rascunho salvo com sucesso!'
           : operation === 'analyze'
-            ? 'Análise demonstrativa concluída! Confira os indicadores abaixo.'
+            ? 'Análise com IA concluída! Confira os indicadores abaixo.'
             : 'Redação enviada com sucesso! O texto foi bloqueado e já está no painel do professor.',
       );
       if (isNew) navigate(`/aluno/redacoes/${saved.id}`, { replace: true });
@@ -377,7 +377,11 @@ const EssayEditorForm: React.FC = () => {
         )}
       </section>
 
-      {/* Resultado da Análise Demonstrativa por IA */}
+      {!isLocked && <p className="text-sm text-ink-secondary">
+        Ao analisar, o título e o texto são enviados ao Gemini. A análise é orientativa e não substitui a avaliação do professor.
+      </p>}
+
+      {/* Resultado do diagnóstico textual */}
       {aiAnalysis && (
         <section
           aria-label="Resultado da Análise por Inteligência Artificial"
@@ -386,7 +390,7 @@ const EssayEditorForm: React.FC = () => {
           <div className="p-3.5 rounded-xl bg-brand-light border border-brand-secondary/20 flex items-start gap-3 text-xs sm:text-sm text-brand-primary">
             <Info className="w-5 h-5 shrink-0 mt-0.5 text-brand-secondary" />
             <div>
-              <strong>Análise Demonstrativa Assistida por Inteligência Artificial:</strong>{' '}
+              <strong>{aiAnalysis.provider === 'gemini' ? 'Análise assistida por IA:' : 'Diagnóstico demonstrativo anterior:'}</strong>{' '}
               {aiAnalysis.generalNotes}
             </div>
           </div>
@@ -404,7 +408,7 @@ const EssayEditorForm: React.FC = () => {
 
             <div className="px-5 py-3 rounded-2xl bg-brand-primary text-white text-center shrink-0">
               <span className="text-xs uppercase tracking-wider opacity-85 block">
-                Nota Demonstrativa
+                Indicador orientativo
               </span>
               <span className="text-3xl font-bold">{aiAnalysis.score}</span>
               <span className="text-sm opacity-85">/100</span>
