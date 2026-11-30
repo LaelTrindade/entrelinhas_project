@@ -37,6 +37,7 @@ A plataforma integra **leitura, escrita e mediação docente** em um único ambi
 * **Minha Biblioteca:** Organização em abas (*Quero ler*, *Em andamento*, *Concluídos*) com controle de porcentagem de leitura e transição automática para concluído ao atingir 100%.
 * **Minhas Resenhas:** Registro de leitura, visível ao aluno e aos professores de suas turmas ativas, para avaliar obras concluídas (nota de 1 a 5 estrelas, opinião, parte favorita e recomendação).
 * **Minhas Redações & Editor:** Contador em tempo real de palavras e caracteres, salvamento de rascunho, **Análise Demonstrativa por IA** (avaliando *Ortografia, Gramática, Coesão, Coerência, Estrutura, Argumentação e Clareza*), bloqueio automático de edição após o envio e visualização detalhada da nota e feedback do professor.
+* **Assistente de estudos:** Conversa de apoio à leitura e à escrita, exclusiva para alunos, com histórico individual. O acesso é restrito pelo menu, pelas rotas e pela API Django; as respostas dependem da configuração do serviço Gemini no backend.
 * **Talk Back:** Mural persistente por turma para acompanhar comunicados docentes e enviar dúvidas privadas aos professores, com respostas e notificações.
 
 ### Jornada do Professor (`/professor/*`)

@@ -4,6 +4,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from accounts.http import ApiError, api_view, read_json
+from accounts.models import Profile
 from django.core.cache import cache
 from django.http import JsonResponse
 
@@ -39,6 +40,8 @@ def generate_reply(contents):
 
 @api_view(["GET", "POST"], authenticated=True)
 def chat(request):
+    if request.account_profile.role != Profile.Role.STUDENT:
+        raise ApiError("O assistente de estudos é exclusivo para alunos.", status=403)
     turns = ChatTurn.objects.filter(profile=request.account_profile)
     if request.method == "GET":
         recent = list(turns.order_by("-id").values("id", "question", "answer")[:50])

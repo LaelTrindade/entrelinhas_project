@@ -1,4 +1,4 @@
-// The Django server authenticates the student or teacher before calling this function.
+// The Django server authenticates the account and requires a student profile before calling this function.
 Deno.serve(async (req) => {
   const respond = (status: number, body: object) => Response.json(body, { status });
   if (req.method !== "POST") return respond(405, { error: "Método inválido." });

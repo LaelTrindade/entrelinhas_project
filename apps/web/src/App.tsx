@@ -65,7 +65,6 @@ export function App() {
                 <Route path="redacoes/:essayId" element={<EssayGradingPage />} />
                 <Route path="alunos" element={<StudentsList />} />
                 <Route path="acervo" element={<CatalogManager />} />
-                <Route path="assistente" element={<StudyChat />} />
                 <Route path="talk-back" element={<TeacherTalkBack />} />
                 <Route path="perfil" element={<TeacherProfile />} />
               </Route>
