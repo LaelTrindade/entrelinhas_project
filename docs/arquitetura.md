@@ -31,6 +31,8 @@ O navegador conserva somente preferências de interface. Dados de versões antig
 
 `npm run check` verifica ESLint, Ruff, formato Python, build web, configuração Django, testes da API, persistência após reinício do servidor e testes Playwright. Os testes usam SQLite temporário, independentemente do banco configurado para desenvolvimento. O teste de integração usa o proxy real do Vite. O GitHub Actions executa essa sequência e uma suíte adicional em PostgreSQL 17 descartável, incluindo preparação do schema privado e migrations.
 
+O SQLite usa transações `IMMEDIATE` para aguardar a liberação da escrita desde o início da transação, evitando falhas ao converter uma leitura em gravação concorrente. As transações são curtas; a espera pela IA ocorre fora delas. Essa configuração segue as [orientações do Django para SQLite](https://docs.djangoproject.com/en/5.2/ref/databases/#transactions-behavior) e não altera o PostgreSQL.
+
 Variáveis locais, bancos SQLite, ambientes virtuais, builds e resultados de teste são ignorados pelo Git. Os arquivos `.env.example` documentam o ambiente sem conter credenciais reais.
 
 ## Referências técnicas
