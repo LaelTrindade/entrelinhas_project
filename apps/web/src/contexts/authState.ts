@@ -6,24 +6,33 @@ export interface RegisterPayload {
   email: string;
   password: string;
   role: UserRole;
-  classGroup?: string;
+  classCode?: string;
   subjectArea?: string;
+}
+
+export interface AuthResult {
+  ok: boolean;
+  error?: string;
+  role?: UserRole;
 }
 
 interface AuthContextType {
   currentUser: User | null;
-  login: (email: string, password: string, rememberMe?: boolean) => { ok: boolean; error?: string; role?: UserRole };
-  register: (payload: RegisterPayload) => { ok: boolean; error?: string; role?: UserRole };
-  logout: () => void;
-  updateCurrentUser: (updated: User) => void;
+  isLoading: boolean;
+  sessionError: string | null;
+  refreshSession: () => Promise<void>;
+  login: (email: string, password: string, rememberMe?: boolean) => Promise<AuthResult>;
+  register: (payload: RegisterPayload) => Promise<AuthResult>;
+  logout: () => Promise<AuthResult>;
+  isLoggingOut: boolean;
+  logoutError: string | null;
+  updateCurrentUser: (updated: Pick<User, 'name' | 'email' | 'subjectArea'>) => Promise<AuthResult>;
 }
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function useAuth() {
   const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth deve ser utilizado dentro de um AuthProvider');
-  }
+  if (!context) throw new Error('useAuth deve ser utilizado dentro de um AuthProvider');
   return context;
 }

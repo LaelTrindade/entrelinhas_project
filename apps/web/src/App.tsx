@@ -3,6 +3,7 @@ import { DataProvider } from './contexts/DataContext';
 import { AuthProvider } from './contexts/AuthContext';
 import { useAuth } from './contexts/authState';
 import { ProtectedRoute } from './components/shared/ProtectedRoute';
+import { SessionStatus } from './components/shared/SessionStatus';
 import { AccessibilityTools } from './components/shared/AccessibilityTools';
 import { LoginPage } from './pages/auth/LoginPage';
 import { RegisterPage } from './pages/auth/RegisterPage';
@@ -22,7 +23,8 @@ import { TeacherTalkBack } from './pages/teacher/TeacherTalkBack';
 import { TeacherProfile } from './pages/teacher/TeacherProfile';
 
 const RootRedirect = () => {
-  const { currentUser } = useAuth();
+  const { currentUser, isLoading, sessionError, refreshSession } = useAuth();
+  if (isLoading || sessionError) return <SessionStatus error={sessionError} onRetry={refreshSession} />;
   if (!currentUser) return <Navigate to="/login" replace />;
   return (
     <Navigate
@@ -34,8 +36,8 @@ const RootRedirect = () => {
 
 export function App() {
   return (
-    <DataProvider>
-      <AuthProvider>
+    <AuthProvider>
+      <DataProvider>
         <BrowserRouter>
           <div id="page-content">
             <Routes>
@@ -70,8 +72,8 @@ export function App() {
           </div>
           <AccessibilityTools />
         </BrowserRouter>
-      </AuthProvider>
-    </DataProvider>
+      </DataProvider>
+    </AuthProvider>
   );
 }
 

@@ -13,7 +13,7 @@ import { useData } from '../../contexts/dataState';
 import type { User } from '../../types';
 
 export const StudentsList: React.FC = () => {
-  const { users, books, userBooks, essays, reviews } = useData();
+  const { users, usersLoading, usersError, reloadUsers, books, userBooks, essays, reviews } = useData();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedClass, setSelectedClass] = useState('all');
@@ -70,6 +70,11 @@ export const StudentsList: React.FC = () => {
         </p>
       </div>
 
+      {usersLoading && <p role="status">Carregando os alunos das suas turmas...</p>}
+      {usersError && <div role="alert" className="p-4 rounded-xl bg-red-50 text-status-danger">
+        <p>{usersError}</p>
+        <button type="button" onClick={reloadUsers} className="mt-2 underline min-h-[44px]">Tentar novamente</button>
+      </div>}
       {/* Filtros */}
       <div className="bg-surface-card border border-slate-200 rounded-xl p-4 sm:p-5 shadow-sm grid grid-cols-1 md:grid-cols-12 gap-3">
         <div className="md:col-span-7 relative">

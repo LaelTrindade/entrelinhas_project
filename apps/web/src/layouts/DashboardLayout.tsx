@@ -16,13 +16,16 @@ import {
   LogOut,
   ChevronDown,
 } from 'lucide-react';
+import type { AuthResult } from '../contexts/authState';
 import type { User, AppNotification } from '../types';
 
 interface DashboardLayoutProps {
   user: User;
   notifications?: AppNotification[];
   onMarkAllRead?: () => void;
-  onLogout: () => void;
+  onLogout: () => Promise<AuthResult>;
+  isLoggingOut: boolean;
+  logoutError: string | null;
 }
 
 export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
@@ -30,6 +33,8 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   notifications = [],
   onMarkAllRead,
   onLogout,
+  isLoggingOut,
+  logoutError,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -103,11 +108,12 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
 
         <div className="p-4 border-t border-slate-200">
           <button
-            onClick={onLogout}
+            onClick={() => void onLogout()}
+            disabled={isLoggingOut}
             className="flex items-center gap-3 w-full px-4 py-3 text-base font-medium text-status-danger hover:bg-red-50 rounded-lg transition-colors min-h-[48px]"
           >
             <LogOut className="w-5 h-5" />
-            <span>Sair da conta</span>
+            <span>{isLoggingOut ? 'Saindo…' : 'Sair da conta'}</span>
           </button>
         </div>
       </aside>
@@ -133,11 +139,12 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
             {renderNavLinks(() => setMobileMenuOpen(false))}
             <div className="p-4 border-t border-slate-200">
               <button
-                onClick={onLogout}
+                onClick={() => void onLogout()}
+                disabled={isLoggingOut}
                 className="flex items-center gap-3 w-full px-4 py-3 text-base font-medium text-status-danger hover:bg-red-50 rounded-lg"
               >
                 <LogOut className="w-5 h-5" />
-                <span>Sair da conta</span>
+                <span>{isLoggingOut ? 'Saindo…' : 'Sair da conta'}</span>
               </button>
             </div>
           </div>
@@ -265,11 +272,12 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
                     </button>
                   )}
                   <button
-                    onClick={onLogout}
+                    onClick={() => void onLogout()}
+                    disabled={isLoggingOut}
                     className="w-full text-left px-4 py-2.5 text-sm text-status-danger hover:bg-red-50 flex items-center gap-2"
                   >
                     <LogOut className="w-4 h-4" />
-                    <span>Sair</span>
+                    <span>{isLoggingOut ? 'Saindo…' : 'Sair'}</span>
                   </button>
                 </div>
               )}
@@ -279,6 +287,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
 
         {/* Área Central de Conteúdo */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+          {logoutError && <div role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-status-danger">{logoutError}</div>}
           <Outlet />
         </main>
       </div>

@@ -25,11 +25,13 @@
     "db:migrate": "uv run --frozen --package entrelinhas-api python apps/api/manage.py migrate",
     "db:makemigrations": "uv run --frozen --package entrelinhas-api python apps/api/manage.py makemigrations",
     "createsuperuser": "uv run --frozen --package entrelinhas-api python apps/api/manage.py createsuperuser",
-    "test": "npm run test:api && npm run test:e2e",
-    "test:api": "uv run --frozen --package entrelinhas-api python apps/api/manage.py test core",
+    "test": "npm run test:api && npm run test:restart && npm run test:e2e",
+    "test:api": "uv run --frozen --package entrelinhas-api python apps/api/manage.py test core accounts",
     "test:e2e": "npm run test:e2e --workspace=@entrelinhas/web",
     "preview": "npm run preview --workspace=@entrelinhas/web",
-    "check": "npm run lint && npm run build && npm run check:api && npm test"
+    "check": "npm run lint && npm run build && npm run check:api && npm test",
+    "seed:demo": "uv run --frozen --package entrelinhas-api python apps/api/manage.py seed_demo",
+    "test:restart": "node scripts/check-session-restart.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

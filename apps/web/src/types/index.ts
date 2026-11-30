@@ -4,11 +4,11 @@ export interface User {
   id: string;
   name: string;
   email: string;
-  password?: string;
   role: UserRole;
   classGroup?: string;
   subjectArea?: string;
   avatarUrl?: string;
+  classes?: { id: string; name: string }[];
 }
 
 export interface Book {

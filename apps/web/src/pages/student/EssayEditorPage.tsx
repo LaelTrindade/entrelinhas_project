@@ -31,23 +31,23 @@ const CRITERIA_LABELS: { key: keyof AIAnalysis['criteria']; label: string }[] = 
 export const EssayEditorPage: React.FC = () => {
   const { essayId } = useParams<{ essayId: string }>();
   const { currentUser } = useAuth();
-  const { users, essays, saveEssay, submitEssayForReview } = useData();
+  const { users, usersLoading, usersError, essays, saveEssay, submitEssayForReview } = useData();
   const navigate = useNavigate();
 
   const isNew = !essayId || essayId === 'nova';
   const existingEssay = !isNew ? essays.find((e) => e.id === essayId) : undefined;
 
   const teachers = users.filter((u) => u.role === 'teacher');
-  const defaultTeacherId = teachers[0]?.id || 'teacher-1';
 
   const [internalId] = useState<string>(() =>
     existingEssay ? existingEssay.id : `essay-${Date.now()}`
   );
   const [title, setTitle] = useState(existingEssay?.title || '');
   const [content, setContent] = useState(existingEssay?.content || '');
-  const [assignedTeacherId, setAssignedTeacherId] = useState(
-    existingEssay?.assignedTeacherId || defaultTeacherId
-  );
+  const [selectedTeacherId, setAssignedTeacherId] = useState(existingEssay?.assignedTeacherId || '');
+  const assignedTeacherId = teachers.some((teacher) => teacher.id === selectedTeacherId)
+    ? selectedTeacherId
+    : teachers[0]?.id || '';
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [feedbackMsg, setFeedbackMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
@@ -135,6 +135,10 @@ export const EssayEditorPage: React.FC = () => {
 
   const handleSendToTeacher = () => {
     setErrorMsg('');
+    if (usersLoading || usersError || !assignedTeacherId) {
+      setErrorMsg('Aguarde o carregamento ou solicite o vínculo com uma turma e professor antes de enviar.');
+      return;
+    }
     if (!title.trim() || wordsCount < 20) {
       setErrorMsg('Verifique se a redação possui título e conteúdo antes de enviar ao professor.');
       return;
@@ -273,6 +277,11 @@ export const EssayEditorPage: React.FC = () => {
             {isLocked ? 'Redação Enviada' : 'Editor de Redação'}
           </h1>
 
+          {!isLocked && (usersLoading || usersError || teachers.length === 0) && (
+            <p role="status" className="text-sm text-ink-secondary">
+              {usersLoading ? 'Carregando professores da sua turma...' : usersError || 'Você pode salvar e revisar o rascunho. Para enviar, solicite à administração seu vínculo com uma turma e professor.'}
+            </p>
+          )}
           {!isLocked && teachers.length > 0 && (
             <div className="flex items-center gap-2">
               <label htmlFor="teacher-select" className="text-xs font-medium text-ink-secondary">
@@ -371,6 +380,7 @@ export const EssayEditorPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleSendToTeacher}
+                disabled={usersLoading || Boolean(usersError) || !assignedTeacherId}
                   className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-status-success hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm min-h-[48px]"
                 >
                   <Send className="w-4 h-4" />
@@ -482,6 +492,7 @@ export const EssayEditorPage: React.FC = () => {
               <button
                 type="button"
                 onClick={handleSendToTeacher}
+                disabled={usersLoading || Boolean(usersError) || !assignedTeacherId}
                 className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-status-success hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm"
               >
                 <Send className="w-4 h-4" />

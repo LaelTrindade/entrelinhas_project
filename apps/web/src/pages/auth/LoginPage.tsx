@@ -13,9 +13,11 @@ export const LoginPage: React.FC = () => {
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState('');
   const [forgotMessage, setForgotMessage] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setError('');
     setForgotMessage('');
 
@@ -34,7 +36,9 @@ export const LoginPage: React.FC = () => {
       return;
     }
 
-    const result = login(email, password, rememberMe);
+    setIsSubmitting(true);
+    const result = await login(email, password, rememberMe);
+    setIsSubmitting(false);
     if (!result.ok) {
       setError(result.error || 'Não foi possível entrar.');
       return;
@@ -45,22 +49,14 @@ export const LoginPage: React.FC = () => {
 
   const fillDemo = (demoEmail: string) => {
     setEmail(demoEmail);
-    setPassword('123456');
+    setPassword('EntrelinhasDemo2026!');
     setError('');
     setForgotMessage('');
   };
 
   const handleForgotPassword = () => {
     setError('');
-    if (!email.trim()) {
-      setForgotMessage(
-        'Digite seu e-mail no campo acima e clique novamente para simular o envio de recuperação de senha.'
-      );
-      return;
-    }
-    setForgotMessage(
-      `Instruções demonstrativas de redefinição de senha enviadas para ${email.trim()}. Para contas de teste, a senha padrão é 123456.`
-    );
+    setForgotMessage('A recuperação de senha ainda não está disponível. Procure o professor ou a equipe responsável pela plataforma.');
   };
 
   return (
@@ -143,6 +139,7 @@ export const LoginPage: React.FC = () => {
             <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
               <label className="flex items-center gap-2 cursor-pointer select-none">
                 <input
+                  aria-describedby="remember-help"
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
@@ -160,11 +157,14 @@ export const LoginPage: React.FC = () => {
               </button>
             </div>
 
+            <p id="remember-help" className="text-xs text-ink-secondary">Sem marcar esta opção, a sessão dura até você fechar o navegador.</p>
+
             <button
               type="submit"
+              disabled={isSubmitting}
               className="w-full py-3.5 px-4 rounded-lg bg-brand-primary hover:bg-brand-secondary text-white font-semibold text-base transition-colors shadow-sm min-h-[48px]"
             >
-              Entrar
+              {isSubmitting ? 'Entrando…' : 'Entrar'}
             </button>
           </form>
 
@@ -182,9 +182,9 @@ export const LoginPage: React.FC = () => {
         </div>
 
         {/* Acesso rápido para demonstração */}
-        <div className="mt-6 bg-brand-light/70 border border-brand-secondary/20 rounded-xl p-4">
+        {import.meta.env.DEV && <div className="mt-6 bg-brand-light/70 border border-brand-secondary/20 rounded-xl p-4">
           <p className="text-xs font-semibold uppercase tracking-wider text-brand-primary mb-2.5">
-            Contas Demonstrativas (Senha: 123456)
+            Contas demonstrativas locais
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <button
@@ -204,7 +204,7 @@ export const LoginPage: React.FC = () => {
               <span>Usar conta Professor</span>
             </button>
           </div>
-        </div>
+        </div>}
       </div>
     </div>
   );

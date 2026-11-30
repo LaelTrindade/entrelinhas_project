@@ -10,7 +10,7 @@ import {
 import { useAuth } from '../../contexts/authState';
 
 export const TeacherProfile: React.FC = () => {
-  const { currentUser, updateCurrentUser, logout } = useAuth();
+  const { currentUser, updateCurrentUser, logout, isLoggingOut } = useAuth();
 
   const [isEditing, setIsEditing] = useState(false);
   const [name, setName] = useState(currentUser?.name || '');
@@ -18,18 +18,31 @@ export const TeacherProfile: React.FC = () => {
   const [subjectArea, setSubjectArea] = useState(currentUser?.subjectArea || '');
   const [savedNotice, setSavedNotice] = useState(false);
 
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState('');
+
   if (!currentUser) return null;
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !email.trim()) return;
+    if (isSaving) return;
+    if (!name.trim() || !email.trim()) {
+      setError('Preencha seu nome e e-mail.');
+      return;
+    }
+    setError('');
+    setIsSaving(true);
 
-    updateCurrentUser({
-      ...currentUser,
+    const result = await updateCurrentUser({
       name: name.trim(),
       email: email.trim(),
       subjectArea: subjectArea.trim(),
     });
+    setIsSaving(false);
+    if (!result.ok) {
+      setError(result.error || 'Não foi possível salvar as informações.');
+      return;
+    }
     setIsEditing(false);
     setSavedNotice(true);
   };
@@ -42,6 +55,8 @@ export const TeacherProfile: React.FC = () => {
           Visualize ou atualize suas informações profissionais na plataforma.
         </p>
       </div>
+
+      {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-status-danger">{error}</p>}
 
       {savedNotice && (
         <div
@@ -117,10 +132,11 @@ export const TeacherProfile: React.FC = () => {
               </button>
               <button
                 type="submit"
+                disabled={isSaving}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-brand-primary text-white text-sm font-semibold"
               >
                 <Save className="w-4 h-4" />
-                <span>Salvar alterações</span>
+                <span>{isSaving ? 'Salvando…' : 'Salvar alterações'}</span>
               </button>
             </div>
           </form>
@@ -149,6 +165,10 @@ export const TeacherProfile: React.FC = () => {
                 type="button"
                 onClick={() => {
                   setSavedNotice(false);
+                  setError('');
+                  setName(currentUser.name);
+                  setEmail(currentUser.email);
+                  setSubjectArea(currentUser.subjectArea || '');
                   setIsEditing(true);
                 }}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-brand-primary text-brand-primary hover:bg-brand-light font-semibold text-sm"
@@ -159,11 +179,12 @@ export const TeacherProfile: React.FC = () => {
 
               <button
                 type="button"
-                onClick={logout}
+                onClick={() => void logout()}
+                disabled={isLoggingOut}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-status-danger font-semibold text-sm"
               >
                 <LogOut className="w-4 h-4" />
-                <span>Sair da plataforma</span>
+                <span>{isLoggingOut ? 'Saindo…' : 'Sair da plataforma'}</span>
               </button>
             </div>
           </div>

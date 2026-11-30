@@ -27,9 +27,9 @@ A plataforma integra **leitura, escrita e mediação docente** em um único ambi
 ## 2. Funcionalidades da Plataforma
 
 ### Autenticação e Controle de Acesso
-* Login com validação de perfil (`Aluno` ou `Professor`) e opção *Lembrar de mim*: marcada, mantém a sessão entre visitas; desmarcada, mantém apenas na sessão da aba (`sessionStorage`). Sair da conta limpa ambos os armazenamentos.
-* Cadastro de novos usuários com definição de turma (alunos) ou área de atuação (professores).
-* Proteção de rotas por perfil (`ProtectedRoute`) e botões de acesso rápido com contas demonstrativas.
+* Login real no Django com perfil de aluno ou professor. *Lembrar de mim* mantém a sessão por até 14 dias; desmarcado, o cookie dura a sessão do navegador e é compartilhado entre abas. Sair revoga a sessão no servidor.
+* Cadastro persistido no banco, com código de turma opcional para alunos e área de atuação obrigatória para professores. O administrador vincula professores às turmas pelo Django Admin.
+* Proteção de rotas por perfil e verificação de sessão pela API. Senhas usam hashing Django; cookies são HTTP-only e mutações exigem CSRF. Botões demonstrativos aparecem apenas no ambiente de desenvolvimento.
 
 ### Jornada do Aluno (`/aluno/*`)
 * **Dashboard:** Indicadores de livros em andamento, concluídos, redações enviadas e pendentes, atalho *Continue lendo*, avisos recentes e recomendações do acervo.
@@ -62,8 +62,8 @@ A plataforma integra **leitura, escrita e mediação docente** em um único ambi
 | Camada | Tecnologia | Papel no Projeto |
 | :--- | :--- | :--- |
 | **Monorepo** | **npm workspaces + uv workspace** | Frontend e backend no mesmo repositório, com dependências e lockfiles próprios de cada ecossistema. |
-| **Backend** | **Python 3.12 + Django 5.2** | Base da API principal, configuração por ambiente e endpoint de saúde. |
-| **Banco local** | **SQLite** | Banco de desenvolvimento do Django; a modelagem de negócio ainda será implementada. |
+| **Backend** | **Python 3.12 + Django 5.2** | API de contas, perfis, turmas e permissões, configuração por ambiente e endpoint de saúde. |
+| **Banco local** | **SQLite** | Banco local de contas, turmas e sessões. Acervo e redações ainda usam dados demonstrativos no frontend. |
 | **Qualidade** | **ESLint, Ruff, Django TestCase e Playwright** | Verificações de código, testes da API e fluxos no navegador. |
 | **Core & Tipagem** | **React 19 + TypeScript** | Construção de interfaces reativas com segurança de tipos estáticos em todos os modelos de dados. |
 | **Build & Dev Server** | **Vite** | Empacotamento rápido e servidor de desenvolvimento com *Hot Module Replacement* (HMR). |
@@ -94,6 +94,9 @@ cp apps/api/.env.example apps/api/.env
 # Cria as tabelas internas do Django no SQLite local
 npm run db:migrate
 
+# Opcional: cria contas e turmas demonstrativas somente em desenvolvimento
+npm run seed:demo
+
 # Inicia frontend e backend juntos; Ctrl+C encerra ambos
 npm run dev
 ```
@@ -102,7 +105,7 @@ npm run dev
 * API Django: **http://127.0.0.1:8000/api/health**.
 * Proxy de desenvolvimento: **http://127.0.0.1:5173/api/health** encaminha para o Django.
 
-O endpoint de saúde indica que a aplicação responde; não verifica o banco de dados. As telas ainda utilizam os dados demonstrativos do navegador. A estrutura está preparada para a migração gradual desses dados para a API.
+O endpoint de saúde indica que a aplicação responde; não verifica o banco de dados. Cadastro, autenticação, edição de perfil e diretório de usuários já usam a API e o banco. Biblioteca, resenhas, redações, correções e mensagens continuam demonstrativos no navegador.
 
 ### Comandos na raiz
 
@@ -115,6 +118,8 @@ O endpoint de saúde indica que a aplicação responde; não verifica o banco de
 | `npm run lint` | Executa ESLint e Ruff, incluindo formato Python |
 | `npm run format:api` | Formata os arquivos Python |
 | `npm run test:api` | Executa os testes Django |
+| `npm run test:restart` | Confirma a persistência de conta e sessão após reiniciar uma API temporária |
+| `npm run seed:demo` | Cria contas locais de demonstração, sem substituir contas existentes |
 | `npm run test:e2e` | Testa fluxos web e comunicação com a API |
 | `npm run check` | Executa todas as verificações |
 | `npm run db:migrate` | Aplica migrações Django |
@@ -124,10 +129,12 @@ O endpoint de saúde indica que a aplicação responde; não verifica o banco de
 `npm` apenas centraliza os comandos; o backend é executado por Python/Django. `package-lock.json` fixa as dependências JavaScript e `uv.lock` fixa as dependências Python. Não crie lockfiles dentro de cada aplicação.
 
 ### Contas Demonstrativas
-* **Aluno:** `aluno@entrelinhas.com` | **Senha:** `123456`
-* **Professor:** `professor@entrelinhas.com` | **Senha:** `123456`
+Disponíveis somente após `npm run seed:demo`, com `DJANGO_DEBUG=true`. Código da turma demonstrativa: **`EJA-DEMO`**. Os acessos não concedem privilégios administrativos.
 
-> **Dica para testes:** Todos os dados criados durante o uso ficam salvos no `localStorage` do navegador. Para resetar o ambiente ao estado inicial de demonstração, abra o DevTools (`F12`) → **Application / Aplicativo** → **Local Storage**, limpe as chaves `entrelinhas_*` e recarregue a página.
+* **Aluno:** `aluno@entrelinhas.com` | **Senha:** `EntrelinhasDemo2026!`
+* **Professor:** `professor@entrelinhas.com` | **Senha:** `EntrelinhasDemo2026!`
+
+> **Dica para testes:** Contas, turmas e sessões ficam no banco. Limpar o `localStorage` remove somente dados demonstrativos e preferências locais. Não use o banco de desenvolvimento em testes: o Playwright cria um SQLite temporário e remove-o ao terminar.
 
 ---
 
@@ -145,6 +152,7 @@ entrelinhas_project/
 │   └── api/                     # Python + Django
 │       ├── config/              # Settings, URLs, WSGI e ASGI
 │       ├── core/                # Saúde da API e testes
+│       ├── accounts/            # Contas, turmas, permissões, migrações e testes
 │       ├── manage.py
 │       ├── pyproject.toml
 │       └── .env.example
@@ -165,14 +173,16 @@ Este repositório entrega o **frontend em formato de MVP interativo e uma base D
 ### O que já está pronto nesta entrega
 * Todas as 16 telas previstas para os perfis de **Aluno**, **Professor** e **Autenticação**.
 * Fluxo completo de ponta a ponta simulado via `AuthContext` e `DataContext` (criação/envio de redação, bloqueio pós-envio, correção docente, atualização de progresso de leitura, resenhas, CRUD de livros e notificações).
-* Contratos de dados rigorosamente tipados em TypeScript (`apps/web/src/types/index.ts`).
+* Contratos de dados tipados em TypeScript (`apps/web/src/types/index.ts`).
+* Contas e turmas persistentes, login/logout com sessão Django, diretório com escopo por turma e perfil editável.
+* Contrato da API em [`docs/api-contas.openapi.json`](docs/api-contas.openapi.json).
 
 ### O que está pendente para as próximas equipes
 1. **Equipe de Backend & Banco de Dados:**
    * Implementar os endpoints de negócio na base Django e a modelagem do banco utilizando as interfaces de **`apps/web/src/types/index.ts`** (`User`, `Book`, `UserBook`, `BookReview`, `Essay`, `AIAnalysis`, `TeacherEvaluation`, `TalkBackPost`, `AppNotification`) como contrato de referência.
    * Substituir a persistência local (`localStorage`) dentro de **`apps/web/src/contexts/AuthContext.tsx`** e **`apps/web/src/contexts/DataContext.tsx`** pelas chamadas reais à API — os componentes de página não precisam ser reescritos, pois consomem apenas os métodos expostos por esses dois contextos.
 2. **Autenticação e Segurança:**
-   * Implementar autenticação real no servidor (JWT ou cookies HTTP-only), hashing de senhas e middleware de autorização por perfil (`student` vs `teacher`).
+   * Aplicar as permissões de perfil/turma aos futuros endpoints de redação, biblioteca e mensagens. Implementar recuperação de senha por e-mail antes de disponibilizá-la na interface.
 3. **Integração com IA Generativa (Backend / IA):**
    * Substituir a função heurística local em **`apps/web/src/services/aiAnalyzerService.ts`** (`analyzeEssayLocally`) por uma requisição assíncrona ao endpoint de IA do backend, mantendo o retorno compatível com a interface `AIAnalysis` (nota geral + 7 critérios + pontos positivos, melhorias e sugestões).
 4. **QA e Testes com Usuários Reais:**
@@ -197,4 +207,8 @@ O Playwright inicia React e Django automaticamente. A validação completa tamb�
 4. Pedir ao professor para localizar a redação e enviar nota e orientações; depois, pedir ao aluno para encontrar o retorno.
 5. Repetir os passos relevantes em celular e computador; registrar tarefas concluídas, pontos de dificuldade, necessidade de ajuda e comentários sobre legibilidade.
 
-Os testes automatizados não substituem essa avaliação com participantes. Os dados continuam locais ao navegador, portanto o percurso entre aluno e professor deve ser demonstrado trocando as contas no mesmo navegador.
+Os testes automatizados não substituem essa avaliação com participantes. As contas funcionam em navegadores diferentes. O percurso demonstrativo de redação e correção ainda exige a troca de contas no mesmo navegador, até sua migração para a API.
+
+## 9. Colaboração
+
+Use `main` como destino de integração e branches curtas por funcionalidade. Consulte [o fluxo de branches](docs/colaboracao.md) e [a API de contas](docs/autenticacao.md).

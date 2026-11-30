@@ -1,52 +1,9 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 
-const sessionKey = 'entrelinhas_current_user_id_v1';
-async function login(page: Page, teacher = false, remember = true) {
-  await page.goto('/login');
-  await page.getByLabel('E-mail', { exact: true }).fill(teacher ? 'professor@entrelinhas.com' : 'aluno@entrelinhas.com');
-  await page.getByLabel('Senha', { exact: true }).fill('123456');
-  await page.getByLabel('Lembrar de mim').setChecked(remember);
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-  await expect(page).toHaveURL(teacher ? /professor\/dashboard/ : /aluno\/dashboard/);
-}
-async function logout(page: Page) {
-  await page.getByRole('button', { name: 'Sair da conta', exact: true }).click();
-  await expect(page).toHaveURL(/login/);
-}
-
-test('sessão temporária sobrevive ao reload, mas não a uma nova aba', async ({ page, context }) => {
-  await login(page, false, false);
-  await expect.poll(() => page.evaluate(key => [localStorage.getItem(key), sessionStorage.getItem(key)], sessionKey)).toEqual([null, 'student-1']);
-  await page.reload();
-  await expect(page).toHaveURL(/aluno\/dashboard/);
-  const otherTab = await context.newPage();
-  await otherTab.goto('/aluno/dashboard');
-  await expect(otherTab).toHaveURL(/login/);
-  await otherTab.close();
-  await logout(page);
-  expect(await page.evaluate(key => [localStorage.getItem(key), sessionStorage.getItem(key)], sessionKey)).toEqual([null, null]);
-});
-
-test('sessão persistente reabre em nova aba e pode ser trocada para temporária', async ({ page, context }) => {
-  await login(page);
-  await page.close();
-  const reopened = await context.newPage();
-  await reopened.goto('/aluno/dashboard');
-  await expect(reopened).toHaveURL(/aluno\/dashboard/);
-  await login(reopened, false, false);
-  expect(await reopened.evaluate(key => [localStorage.getItem(key), sessionStorage.getItem(key)], sessionKey)).toEqual([null, 'student-1']);
-  await logout(reopened);
-});
+import { demoLogin as login, logout, uniqueEmail, registerStudent } from './helpers/auth';
 
 test('cadastro, conclusão de leitura e resenha persistem', async ({ page }) => {
-  await page.goto('/cadastro');
-  await page.locator('#name').fill('Aluno de Teste');
-  await page.locator('#reg-email').fill('teste@example.com');
-  await page.locator('#classGroup').fill('EJA Teste');
-  await page.locator('#reg-password').fill('teste123');
-  await page.locator('#confirm-password').fill('teste123');
-  await page.getByRole('button', { name: 'Concluir Cadastro', exact: true }).click();
-  await expect(page).toHaveURL(/aluno\/dashboard/);
+  await registerStudent(page, uniqueEmail('leitura'));
   await page.getByRole('link', { name: 'Acervo de Livros', exact: true }).click();
   await page.getByRole('button', { name: 'Ver detalhes', exact: true }).first().click();
   await page.getByRole('button', { name: 'Começar leitura', exact: true }).click();
