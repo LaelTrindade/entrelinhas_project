@@ -1,14 +1,7 @@
 import React, { useState } from 'react';
-import {
-  Plus,
-  Edit3,
-  Trash2,
-  BookOpen,
-  X,
-  CheckCircle2,
-  ShieldCheck,
-} from 'lucide-react';
+import { Plus, Edit3, Trash2, BookOpen, X, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { useData } from '../../contexts/dataState';
+import { apiErrorMessage } from '../../services/apiClient';
 import type { Book } from '../../types';
 
 export const CatalogManager: React.FC = () => {
@@ -27,6 +20,7 @@ export const CatalogManager: React.FC = () => {
   const [license, setLicense] = useState('Domínio Público');
   const [errorMsg, setErrorMsg] = useState('');
   const [statusBanner, setStatusBanner] = useState('');
+  const [busy, setBusy] = useState(false);
 
   const openCreateForm = () => {
     setEditingBook(null);
@@ -56,9 +50,10 @@ export const CatalogManager: React.FC = () => {
     setFormOpen(true);
   };
 
-  const handleSaveBook = (e: React.FormEvent) => {
+  const handleSaveBook = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
+    if (busy) return;
 
     if (!title.trim() || !author.trim() || !synopsis.trim()) {
       setErrorMsg('Preencha pelo menos título, autor e sinopse do material.');
@@ -67,41 +62,57 @@ export const CatalogManager: React.FC = () => {
 
     const parsedPages = pages ? Number(pages) : undefined;
 
-    if (editingBook) {
-      updateBook({
-        ...editingBook,
-        title: title.trim(),
-        author: author.trim(),
-        category: category.trim(),
-        genre: genre.trim(),
-        synopsis: synopsis.trim(),
-        coverUrl: coverUrl.trim() || editingBook.coverUrl,
-        pages: parsedPages,
-        license: license.trim(),
-      });
-      setStatusBanner(`O livro "${title.trim()}" foi atualizado no acervo.`);
-    } else {
-      addBook({
-        title: title.trim(),
-        author: author.trim(),
-        category: category.trim(),
-        genre: genre.trim(),
-        synopsis: synopsis.trim(),
-        coverUrl: coverUrl.trim(),
-        pages: parsedPages,
-        license: license.trim(),
-      });
-      setStatusBanner(`"${title.trim()}" foi publicado e já está disponível para os alunos!`);
-    }
+    setBusy(true);
+    try {
+      if (editingBook) {
+        await updateBook({
+          ...editingBook,
+          title: title.trim(),
+          author: author.trim(),
+          category: category.trim(),
+          genre: genre.trim(),
+          synopsis: synopsis.trim(),
+          coverUrl: coverUrl.trim(),
+          pages: parsedPages,
+          license: license.trim(),
+        });
+        setStatusBanner(`O livro "${title.trim()}" foi atualizado no acervo.`);
+      } else {
+        await addBook({
+          title: title.trim(),
+          author: author.trim(),
+          category: category.trim(),
+          genre: genre.trim(),
+          synopsis: synopsis.trim(),
+          coverUrl: coverUrl.trim(),
+          pages: parsedPages,
+          license: license.trim(),
+        });
+        setStatusBanner(`"${title.trim()}" foi publicado e já está disponível para os alunos!`);
+      }
 
-    setFormOpen(false);
-    setEditingBook(null);
+      setFormOpen(false);
+      setEditingBook(null);
+    } catch (failure) {
+      setErrorMsg(apiErrorMessage(failure));
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const handleDelete = (book: Book) => {
+  const handleDelete = async (book: Book) => {
+    if (busy) return;
     if (window.confirm(`Deseja realmente remover "${book.title}" do acervo?`)) {
-      deleteBook(book.id);
-      setStatusBanner(`"${book.title}" foi removido do acervo.`);
+      setBusy(true);
+      setErrorMsg('');
+      try {
+        await deleteBook(book.id);
+        setStatusBanner(`"${book.title}" foi removido do acervo.`);
+      } catch (failure) {
+        setErrorMsg(apiErrorMessage(failure));
+      } finally {
+        setBusy(false);
+      }
     }
   };
 
@@ -127,6 +138,11 @@ export const CatalogManager: React.FC = () => {
         </button>
       </div>
 
+      {errorMsg && !formOpen && (
+        <div role="alert" className="p-4 rounded-xl bg-red-50 text-status-danger">
+          {errorMsg}
+        </div>
+      )}
       {statusBanner && (
         <div
           role="status"
@@ -157,6 +173,7 @@ export const CatalogManager: React.FC = () => {
               </h2>
               <button
                 type="button"
+                disabled={busy}
                 onClick={() => setFormOpen(false)}
                 aria-label="Fechar formulário"
                 className="p-2 rounded-lg text-ink-secondary hover:bg-slate-100"
@@ -166,146 +183,150 @@ export const CatalogManager: React.FC = () => {
             </div>
 
             <form onSubmit={handleSaveBook} className="p-6 space-y-4">
-              {errorMsg && (
-                <div role="alert" className="p-3 rounded-lg bg-red-50 text-status-danger text-sm">
-                  {errorMsg}
-                </div>
-              )}
+              <fieldset disabled={busy} className="contents">
+                {errorMsg && (
+                  <div role="alert" className="p-3 rounded-lg bg-red-50 text-status-danger text-sm">
+                    {errorMsg}
+                  </div>
+                )}
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label htmlFor="book-title" className="block text-sm font-semibold mb-1">
+                      Título *
+                    </label>
+                    <input
+                      id="book-title"
+                      type="text"
+                      value={title}
+                      onChange={(e) => setTitle(e.target.value)}
+                      placeholder="Ex: O Guarani"
+                      className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="book-author" className="block text-sm font-semibold mb-1">
+                      Autor *
+                    </label>
+                    <input
+                      id="book-author"
+                      type="text"
+                      value={author}
+                      onChange={(e) => setAuthor(e.target.value)}
+                      placeholder="Ex: José de Alencar"
+                      className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label htmlFor="book-category" className="block text-sm font-semibold mb-1">
+                      Categoria
+                    </label>
+                    <input
+                      id="book-category"
+                      type="text"
+                      value={category}
+                      onChange={(e) => setCategory(e.target.value)}
+                      placeholder="Literatura Brasileira"
+                      className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="book-genre" className="block text-sm font-semibold mb-1">
+                      Gênero literário
+                    </label>
+                    <input
+                      id="book-genre"
+                      type="text"
+                      value={genre}
+                      onChange={(e) => setGenre(e.target.value)}
+                      placeholder="Romance / Conto"
+                      className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="book-pages" className="block text-sm font-semibold mb-1">
+                      Páginas (opcional)
+                    </label>
+                    <input
+                      id="book-pages"
+                      type="number"
+                      min={1}
+                      value={pages}
+                      onChange={(e) => setPages(e.target.value)}
+                      placeholder="Ex: 180"
+                      className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300"
+                    />
+                  </div>
+                </div>
+
                 <div>
-                  <label htmlFor="book-title" className="block text-sm font-semibold mb-1">
-                    Título *
+                  <label htmlFor="book-synopsis" className="block text-sm font-semibold mb-1">
+                    Sinopse *
                   </label>
-                  <input
-                    id="book-title"
-                    type="text"
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    placeholder="Ex: O Guarani"
+                  <textarea
+                    id="book-synopsis"
+                    rows={3}
+                    value={synopsis}
+                    onChange={(e) => setSynopsis(e.target.value)}
+                    placeholder="Resumo da obra para orientação dos alunos..."
                     className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300"
                   />
                 </div>
 
-                <div>
-                  <label htmlFor="book-author" className="block text-sm font-semibold mb-1">
-                    Autor *
-                  </label>
-                  <input
-                    id="book-author"
-                    type="text"
-                    value={author}
-                    onChange={(e) => setAuthor(e.target.value)}
-                    placeholder="Ex: José de Alencar"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300"
-                  />
-                </div>
-              </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label htmlFor="book-cover" className="block text-sm font-semibold mb-1">
+                      URL da capa (opcional)
+                    </label>
+                    <input
+                      id="book-cover"
+                      type="text"
+                      value={coverUrl}
+                      onChange={(e) => setCoverUrl(e.target.value)}
+                      placeholder="Deixe vazio para gerar capa automática"
+                      className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300"
+                    />
+                  </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
-                  <label htmlFor="book-category" className="block text-sm font-semibold mb-1">
-                    Categoria
-                  </label>
-                  <input
-                    id="book-category"
-                    type="text"
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value)}
-                    placeholder="Literatura Brasileira"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="book-genre" className="block text-sm font-semibold mb-1">
-                    Gênero literário
-                  </label>
-                  <input
-                    id="book-genre"
-                    type="text"
-                    value={genre}
-                    onChange={(e) => setGenre(e.target.value)}
-                    placeholder="Romance / Conto"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300"
-                  />
+                  <div>
+                    <label htmlFor="book-license" className="block text-sm font-semibold mb-1">
+                      Licença de acesso
+                    </label>
+                    <input
+                      id="book-license"
+                      type="text"
+                      value={license}
+                      onChange={(e) => setLicense(e.target.value)}
+                      placeholder="Domínio Público"
+                      className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300"
+                    />
+                  </div>
                 </div>
 
-                <div>
-                  <label htmlFor="book-pages" className="block text-sm font-semibold mb-1">
-                    Páginas (opcional)
-                  </label>
-                  <input
-                    id="book-pages"
-                    type="number"
-                    min={1}
-                    value={pages}
-                    onChange={(e) => setPages(e.target.value)}
-                    placeholder="Ex: 180"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300"
-                  />
+                <div className="pt-3 border-t border-slate-200 flex justify-end gap-3">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => setFormOpen(false)}
+                    className="px-5 py-2.5 rounded-lg border border-slate-300 text-sm font-semibold"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    className="px-6 py-2.5 rounded-lg bg-brand-primary hover:bg-brand-secondary text-white text-sm font-semibold"
+                  >
+                    {editingBook ? 'Salvar alterações' : 'Publicar no acervo'}
+                  </button>
                 </div>
-              </div>
-
-              <div>
-                <label htmlFor="book-synopsis" className="block text-sm font-semibold mb-1">
-                  Sinopse *
-                </label>
-                <textarea
-                  id="book-synopsis"
-                  rows={3}
-                  value={synopsis}
-                  onChange={(e) => setSynopsis(e.target.value)}
-                  placeholder="Resumo da obra para orientação dos alunos..."
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label htmlFor="book-cover" className="block text-sm font-semibold mb-1">
-                    URL da capa (opcional)
-                  </label>
-                  <input
-                    id="book-cover"
-                    type="text"
-                    value={coverUrl}
-                    onChange={(e) => setCoverUrl(e.target.value)}
-                    placeholder="Deixe vazio para gerar capa automática"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="book-license" className="block text-sm font-semibold mb-1">
-                    Licença de acesso
-                  </label>
-                  <input
-                    id="book-license"
-                    type="text"
-                    value={license}
-                    onChange={(e) => setLicense(e.target.value)}
-                    placeholder="Domínio Público"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300"
-                  />
-                </div>
-              </div>
-
-              <div className="pt-3 border-t border-slate-200 flex justify-end gap-3">
-                <button
-                  type="button"
-                  onClick={() => setFormOpen(false)}
-                  className="px-5 py-2.5 rounded-lg border border-slate-300 text-sm font-semibold"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="px-6 py-2.5 rounded-lg bg-brand-primary hover:bg-brand-secondary text-white text-sm font-semibold"
-                >
-                  {editingBook ? 'Salvar alterações' : 'Publicar no acervo'}
-                </button>
-              </div>
+              </fieldset>
             </form>
           </div>
         </div>
@@ -340,6 +361,7 @@ export const CatalogManager: React.FC = () => {
             <div className="flex flex-col gap-2 shrink-0">
               <button
                 type="button"
+                disabled={busy || !book.canManage}
                 onClick={() => openEditForm(book)}
                 aria-label={`Editar ${book.title}`}
                 className="p-2.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-ink-primary"
@@ -348,7 +370,8 @@ export const CatalogManager: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={() => handleDelete(book)}
+                disabled={busy || !book.canManage}
+                onClick={() => void handleDelete(book)}
                 aria-label={`Excluir ${book.title}`}
                 className="p-2.5 rounded-lg border border-red-200 hover:bg-red-50 text-status-danger"
               >

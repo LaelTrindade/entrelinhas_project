@@ -35,15 +35,15 @@ A plataforma integra **leitura, escrita e mediação docente** em um único ambi
 * **Dashboard:** Indicadores de livros em andamento, concluídos, redações enviadas e pendentes, atalho *Continue lendo*, avisos recentes e recomendações do acervo.
 * **Acervo de Livros:** Catálogo filtrável por título, autor, categoria e gênero literário, com modal de sinopse e licença de domínio público.
 * **Minha Biblioteca:** Organização em abas (*Quero ler*, *Em andamento*, *Concluídos*) com controle de porcentagem de leitura e transição automática para concluído ao atingir 100%.
-* **Minhas Resenhas:** Diário privado de leitura para avaliar obras concluídas (nota de 1 a 5 estrelas, opinião, parte favorita e recomendação).
+* **Minhas Resenhas:** Registro de leitura, visível ao aluno e aos professores de suas turmas ativas, para avaliar obras concluídas (nota de 1 a 5 estrelas, opinião, parte favorita e recomendação).
 * **Minhas Redações & Editor:** Contador em tempo real de palavras e caracteres, salvamento de rascunho, **Análise Demonstrativa por IA** (avaliando *Ortografia, Gramática, Coesão, Coerência, Estrutura, Argumentação e Clareza*), bloqueio automático de edição após o envio e visualização detalhada da nota e feedback do professor.
-* **Talk Back:** Mural assíncrono para acompanhar comunicados docentes e enviar dúvidas.
+* **Talk Back:** Mural persistente por turma para acompanhar comunicados docentes e enviar dúvidas privadas aos professores, com respostas e notificações.
 
 ### Jornada do Professor (`/professor/*`)
 * **Painel Inicial:** Visão geral da turma, redações aguardando avaliação, atividades recentes e últimos comunicados.
 * **Avaliação de Redações:** Fila filtrável por status/aluno e tela de correção lado a lado (texto integral do aluno + diagnóstico preliminar da IA + formulário de nota, comentários gerais, pontos positivos, pontos a melhorar e recomendações).
 * **Gerenciamento de Alunos:** Busca por nome/turma e modal com dossiê pedagógico completo (progresso médio de leitura, livros concluídos, redações enviadas e resenhas).
-* **Gerenciamento do Acervo:** Cadastro, edição e remoção de obras literárias, com geração automática de capa ilustrada quando nenhuma URL é informada.
+* **Gerenciamento do Acervo:** Cadastro de obras literárias, edição e remoção pelo responsável, com capa ilustrada quando nenhuma URL é informada. Obras com leituras ou resenhas vinculadas não são excluídas.
 * **Perfil & Talk Back:** Edição de dados profissionais, publicação de avisos para as turmas e resposta às dúvidas dos alunos.
 
 ---
@@ -62,15 +62,15 @@ A plataforma integra **leitura, escrita e mediação docente** em um único ambi
 | Camada | Tecnologia | Papel no Projeto |
 | :--- | :--- | :--- |
 | **Monorepo** | **npm workspaces + uv workspace** | Frontend e backend no mesmo repositório, com dependências e lockfiles próprios de cada ecossistema. |
-| **Backend** | **Python 3.12 + Django 5.2** | API de contas, perfis, turmas e permissões, configuração por ambiente e endpoint de saúde. |
-| **Banco de dados** | **PostgreSQL (Supabase) / SQLite local** | Contas, turmas e sessões persistidas pelo Django. PostgreSQL é configurado por ambiente; SQLite permite desenvolvimento sem conexão externa. |
+| **Backend** | **Python 3.12 + Django 5.2** | API de contas, turmas, acervo, leituras, resenhas, redações, avaliações, comunicação e notificações. |
+| **Banco de dados** | **PostgreSQL (Supabase) / SQLite local** | Contas e dados pedagógicos persistidos pelo Django. PostgreSQL é configurado por ambiente; SQLite permite desenvolvimento sem conexão externa. |
 | **Qualidade** | **ESLint, Ruff, Django TestCase e Playwright** | Verificações de código, testes da API e fluxos no navegador. |
 | **Core & Tipagem** | **React 19 + TypeScript** | Construção de interfaces reativas com segurança de tipos estáticos em todos os modelos de dados. |
 | **Build & Dev Server** | **Vite** | Empacotamento rápido e servidor de desenvolvimento com *Hot Module Replacement* (HMR). |
 | **Estilização** | **Tailwind CSS** | Estilização utilitária responsiva com tokens de cores customizados para a identidade do Entrelinhas. |
 | **Roteamento** | **React Router DOM** | Navegação SPA com layouts aninhados (`Outlet`) e guarda de rotas por papel de usuário. |
 | **Iconografia** | **Lucide React** | Biblioteca de ícones leves e consistentes para apoio visual à navegação. |
-| **Estado & Persistência** | **Context API + API Django + `localStorage`** | Sessão e contas pela API; dados demonstrativos dos demais módulos e preferências no navegador. |
+| **Estado & Persistência** | **Context API + API Django + `localStorage`** | Sessão e dados pedagógicos pela API; somente preferências de interface no navegador. |
 
 ---
 
@@ -94,7 +94,7 @@ cp apps/api/.env.example apps/api/.env
 # Cria as tabelas internas do Django no SQLite local
 npm run db:migrate
 
-# Opcional: cria contas e turmas demonstrativas somente em desenvolvimento
+# Opcional: cria contas, turmas e oito livros demonstrativos em banco local
 npm run seed:demo
 
 # Inicia frontend e backend juntos; Ctrl+C encerra ambos
@@ -105,7 +105,7 @@ npm run dev
 * API Django: **http://127.0.0.1:8000/api/health**.
 * Proxy de desenvolvimento: **http://127.0.0.1:5173/api/health** encaminha para o Django.
 
-O endpoint de saúde indica que a aplicação responde; não verifica o banco de dados. Cadastro, autenticação, edição de perfil e diretório de usuários já usam a API e o banco. Biblioteca, resenhas, redações, correções e mensagens continuam demonstrativos no navegador.
+O endpoint de saúde indica que a aplicação responde; não verifica o banco de dados. Cadastro, autenticação, perfis, acervo, biblioteca, resenhas, redações, avaliações, mensagens e notificações usam a API e o banco. A análise textual continua demonstrativa, baseada em regras executadas no servidor, sem serviço externo de IA.
 
 ### Usar o Supabase
 
@@ -123,8 +123,8 @@ Siga [o guia PostgreSQL/Supabase](docs/supabase.md). Execute `npm run db:configu
 | `npm run format:api` | Formata os arquivos Python |
 | `npm run test:api` | Executa os testes Django em SQLite temporário |
 | `npm run test:api:postgres` | Executa os testes em PostgreSQL local descartável |
-| `npm run test:restart` | Confirma a persistência de conta e sessão após reiniciar uma API temporária |
-| `npm run seed:demo` | Cria contas locais de demonstração, sem substituir contas existentes |
+| `npm run test:restart` | Confirma a persistência de sessão e dados pedagógicos após reiniciar uma API temporária |
+| `npm run seed:demo` | Cria contas, turmas e catálogo locais, preservando registros existentes |
 | `npm run test:e2e` | Testa fluxos web e comunicação com a API |
 | `npm run check` | Executa todas as verificações |
 | `npm run db:configure` | Salva a conexão Supabase no `.env` local com entrada oculta |
@@ -142,7 +142,7 @@ Disponíveis somente após `npm run seed:demo`, com `DJANGO_DEBUG=true` e banco 
 * **Aluno:** `aluno@entrelinhas.com` | **Senha:** `EntrelinhasDemo2026!`
 * **Professor:** `professor@entrelinhas.com` | **Senha:** `EntrelinhasDemo2026!`
 
-> **Dica para testes:** Contas, turmas e sessões ficam no banco. Limpar o `localStorage` remove somente dados demonstrativos e preferências locais. Não use o banco de desenvolvimento em testes: o Playwright cria um SQLite temporário e remove-o ao terminar.
+> **Dica para testes:** Contas e dados pedagógicos ficam no banco. Limpar o `localStorage` não remove registros da API; somente preferências e eventuais dados legados do navegador. Não use o banco de desenvolvimento em testes: o Playwright cria um SQLite temporário e remove-o ao terminar.
 
 ---
 
@@ -152,7 +152,7 @@ Disponíveis somente após `npm run seed:demo`, com `DJANGO_DEBUG=true` e banco 
 entrelinhas_project/
 ├── apps/
 │   ├── web/                     # React + TypeScript + Vite
-│   │   ├── src/                 # Telas, contextos, componentes e dados demonstrativos
+│   │   ├── src/                 # Telas, contextos, componentes e cliente da API
 │   │   ├── public/
 │   │   ├── tests/               # Playwright e teste do proxy para a API
 │   │   ├── package.json
@@ -160,7 +160,11 @@ entrelinhas_project/
 │   └── api/                     # Python + Django
 │       ├── config/              # Settings, URLs, WSGI e ASGI
 │       ├── core/                # Saúde da API e testes
-│       ├── accounts/            # Contas, turmas, permissões, migrações e testes
+│       ├── accounts/            # Contas, turmas e permissões
+│       ├── library/             # Acervo, leituras e resenhas
+│       ├── essays/              # Redações, diagnóstico e avaliações
+│       ├── communication/       # Comunicados, dúvidas e respostas
+│       ├── notifications/       # Avisos persistentes por destinatário
 │       ├── manage.py
 │       ├── pyproject.toml
 │       └── .env.example
@@ -176,23 +180,22 @@ entrelinhas_project/
 
 ## 7. Passagem de Bastão (Handover para as Próximas Equipes)
 
-Este repositório entrega o **frontend em formato de MVP interativo e uma base Django para evolução do backend**, organizados em monorepo. As interfaces e os fluxos visuais estão implementados e validados em build (`npm run build`). Contas e sessões dependem da API Django; os demais domínios ainda operam com dados demonstrativos no navegador.
+Este repositório entrega o **frontend em formato de MVP interativo e uma base Django para evolução do backend**, organizados em monorepo. As interfaces e os fluxos visuais estão implementados e validados em build (`npm run build`). Contas, sessões e módulos pedagógicos usam a API Django e o banco, permitindo que aluno e professor trabalhem em navegadores ou dispositivos diferentes.
 
 ### O que já está pronto nesta entrega
 * Todas as 16 telas previstas para os perfis de **Aluno**, **Professor** e **Autenticação**.
-* Fluxo de negócio demonstrativo via `DataContext` (criação/envio de redação, bloqueio pós-envio, correção docente, atualização de progresso de leitura, resenhas, CRUD de livros e notificações).
+* Fluxo de negócio persistente via API: criação/envio de redação, bloqueio pós-envio, correção docente, progresso de leitura, resenhas, acervo, mural e notificações.
 * Contratos de dados tipados em TypeScript (`apps/web/src/types/index.ts`).
 * Contas e turmas persistentes, login/logout com sessão Django, diretório com escopo por turma e perfil editável.
-* Contrato da API em [`docs/api-contas.openapi.json`](docs/api-contas.openapi.json).
+* Contratos OpenAPI de [contas](docs/api-contas.openapi.json) e [módulos pedagógicos](docs/api-modulos.openapi.json).
 
 ### O que está pendente para as próximas equipes
-1. **Equipe de Backend & Banco de Dados:**
-   * Implementar os endpoints de negócio na base Django e a modelagem do banco utilizando as interfaces de **`apps/web/src/types/index.ts`** (`User`, `Book`, `UserBook`, `BookReview`, `Essay`, `AIAnalysis`, `TeacherEvaluation`, `TalkBackPost`, `AppNotification`) como contrato de referência.
-   * Substituir a persistência local dos módulos de negócio em **`apps/web/src/contexts/DataContext.tsx`** por chamadas reais à API. A autenticação em `AuthContext` já usa Django.
+1. **Publicação e operação:**
+   * Configurar hospedagem, HTTPS, servidor WSGI/ASGI e arquivos estáticos. Ativar a conexão Supabase com a credencial do responsável e aplicar as migrations, conforme [o guia do banco](docs/supabase.md).
 2. **Autenticação e Segurança:**
-   * Aplicar as permissões de perfil/turma aos futuros endpoints de redação, biblioteca e mensagens. Implementar recuperação de senha por e-mail antes de disponibilizá-la na interface.
-3. **Integração com IA Generativa (Backend / IA):**
-   * Substituir a função heurística local em **`apps/web/src/services/aiAnalyzerService.ts`** (`analyzeEssayLocally`) por uma requisição assíncrona ao endpoint de IA do backend, mantendo o retorno compatível com a interface `AIAnalysis` (nota geral + 7 critérios + pontos positivos, melhorias e sugestões).
+   * Implementar recuperação de senha por e-mail antes de disponibilizá-la na interface.
+3. **Integração com IA Generativa:**
+   * Substituir o diagnóstico por regras de **`apps/api/essays/analysis.py`** por um serviço de análise real no backend, mantendo o contrato de `AIAnalysis`. A análise atual é explicitamente demonstrativa.
 4. **QA e Testes com Usuários Reais:**
    * Realizar testes de usabilidade com alunos e professores da EJA para validar a clareza dos textos, o conforto visual e o fluxo de envio e correção de redações em dispositivos móveis e computadores.
 
@@ -215,8 +218,8 @@ O Playwright inicia React e Django automaticamente. A validação completa tamb�
 4. Pedir ao professor para localizar a redação e enviar nota e orientações; depois, pedir ao aluno para encontrar o retorno.
 5. Repetir os passos relevantes em celular e computador; registrar tarefas concluídas, pontos de dificuldade, necessidade de ajuda e comentários sobre legibilidade.
 
-Os testes automatizados não substituem essa avaliação com participantes. As contas funcionam em navegadores diferentes. O percurso demonstrativo de redação e correção ainda exige a troca de contas no mesmo navegador, até sua migração para a API.
+Os testes automatizados não substituem essa avaliação com participantes. As contas funcionam em navegadores diferentes. Redações, avaliações e comunicação são verificadas com aluno e professor em sessões separadas, sem copiar armazenamento entre navegadores.
 
 ## 9. Colaboração
 
-Use `main` como destino de integração e branches curtas por funcionalidade. Consulte [o fluxo de branches](docs/colaboracao.md) e [a API de contas](docs/autenticacao.md).
+Use `main` como destino de integração e branches curtas por funcionalidade. Consulte [o fluxo de branches](docs/colaboracao.md), [a API de contas](docs/autenticacao.md) e [os módulos pedagógicos](docs/api-modulos.md).

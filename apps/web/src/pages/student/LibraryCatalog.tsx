@@ -1,17 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  Search,
-  BookOpen,
-  Plus,
-  Play,
-  Check,
-  X,
-  ShieldCheck,
-  FileText,
-} from 'lucide-react';
+import { Search, BookOpen, Plus, Play, Check, X, ShieldCheck, FileText } from 'lucide-react';
 import { useAuth } from '../../contexts/authState';
 import { useData } from '../../contexts/dataState';
+import { apiErrorMessage } from '../../services/apiClient';
 import type { Book } from '../../types';
 
 export const LibraryCatalog: React.FC = () => {
@@ -25,16 +17,12 @@ export const LibraryCatalog: React.FC = () => {
   const [sortBy, setSortBy] = useState<'title' | 'author'>('title');
   const [selectedBook, setSelectedBook] = useState<Book | null>(null);
   const [feedbackBanner, setFeedbackBanner] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
 
-  const categories = useMemo(
-    () => Array.from(new Set(books.map((b) => b.category))),
-    [books]
-  );
+  const categories = useMemo(() => Array.from(new Set(books.map((b) => b.category))), [books]);
 
-  const genres = useMemo(
-    () => Array.from(new Set(books.map((b) => b.genre))),
-    [books]
-  );
+  const genres = useMemo(() => Array.from(new Set(books.map((b) => b.genre))), [books]);
 
   const filteredBooks = useMemo(() => {
     const query = searchTerm.trim().toLowerCase();
@@ -44,8 +32,7 @@ export const LibraryCatalog: React.FC = () => {
           !query ||
           book.title.toLowerCase().includes(query) ||
           book.author.toLowerCase().includes(query);
-        const matchesCategory =
-          selectedCategory === 'all' || book.category === selectedCategory;
+        const matchesCategory = selectedCategory === 'all' || book.category === selectedCategory;
         const matchesGenre = selectedGenre === 'all' || book.genre === selectedGenre;
         return matchesQuery && matchesCategory && matchesGenre;
       })
@@ -57,15 +44,22 @@ export const LibraryCatalog: React.FC = () => {
   const getUserBookEntry = (bookId: string) =>
     userBooks.find((ub) => ub.userId === currentUser.id && ub.bookId === bookId);
 
-  const handleAddToLibrary = (book: Book) => {
-    addOrStartBook(currentUser.id, book.id, false);
-    setFeedbackBanner(`"${book.title}" foi adicionado à sua biblioteca em "Quero ler".`);
-  };
-
-  const handleStartReading = (book: Book) => {
-    addOrStartBook(currentUser.id, book.id, true);
-    setSelectedBook(null);
-    navigate('/aluno/biblioteca');
+  const addReading = async (book: Book, startImmediately: boolean) => {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    setFeedbackBanner('');
+    try {
+      await addOrStartBook(book.id, startImmediately);
+      if (startImmediately) {
+        setSelectedBook(null);
+        navigate('/aluno/biblioteca');
+      } else setFeedbackBanner(`"${book.title}" foi adicionado à sua biblioteca em "Quero ler".`);
+    } catch (failure) {
+      setError(apiErrorMessage(failure));
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -77,6 +71,11 @@ export const LibraryCatalog: React.FC = () => {
         </p>
       </div>
 
+      {error && (
+        <div role="alert" className="p-4 rounded-xl bg-red-50 text-status-danger">
+          {error}
+        </div>
+      )}
       {feedbackBanner && (
         <div
           role="status"
@@ -301,6 +300,11 @@ export const LibraryCatalog: React.FC = () => {
                 </div>
               </div>
 
+              {error && (
+                <p role="alert" className="mt-4 text-status-danger">
+                  {error}
+                </p>
+              )}
               <div className="mt-6 pt-5 border-t border-slate-200 flex flex-col sm:flex-row justify-end gap-3">
                 {(() => {
                   const entry = getUserBookEntry(selectedBook.id);
@@ -309,7 +313,8 @@ export const LibraryCatalog: React.FC = () => {
                       {!entry ? (
                         <button
                           type="button"
-                          onClick={() => handleAddToLibrary(selectedBook)}
+                          disabled={busy}
+                          onClick={() => void addReading(selectedBook, false)}
                           className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg border border-brand-primary text-brand-primary hover:bg-brand-light font-semibold text-sm transition-colors"
                         >
                           <Plus className="w-4 h-4" />
@@ -325,7 +330,8 @@ export const LibraryCatalog: React.FC = () => {
                       {(!entry || entry.status === 'want_to_read') && (
                         <button
                           type="button"
-                          onClick={() => handleStartReading(selectedBook)}
+                          disabled={busy}
+                          onClick={() => void addReading(selectedBook, true)}
                           className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-brand-primary hover:bg-brand-secondary text-white font-semibold text-sm transition-colors"
                         >
                           <Play className="w-4 h-4" />

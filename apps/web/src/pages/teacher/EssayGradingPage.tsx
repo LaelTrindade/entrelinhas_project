@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../contexts/authState';
 import { useData } from '../../contexts/dataState';
+import { apiErrorMessage } from '../../services/apiClient';
 import type { AIAnalysis } from '../../types';
 
 const CRITERIA_LABELS: { key: keyof AIAnalysis['criteria']; label: string }[] = [
@@ -28,6 +29,11 @@ const CRITERIA_LABELS: { key: keyof AIAnalysis['criteria']; label: string }[] = 
 
 export const EssayGradingPage: React.FC = () => {
   const { essayId } = useParams<{ essayId: string }>();
+  return <EssayGradingForm key={essayId} />;
+};
+
+const EssayGradingForm: React.FC = () => {
+  const { essayId } = useParams<{ essayId: string }>();
   const { currentUser } = useAuth();
   const { essays, evaluateEssay } = useData();
   const navigate = useNavigate();
@@ -36,21 +42,18 @@ export const EssayGradingPage: React.FC = () => {
   const existingEval = essay?.teacherEvaluation;
 
   const [grade, setGrade] = useState<string>(
-    existingEval?.grade !== undefined ? String(existingEval.grade) : ''
+    existingEval?.grade !== undefined ? String(existingEval.grade) : '',
   );
   const [generalComments, setGeneralComments] = useState(existingEval?.generalComments || '');
-  const [strengthsText, setStrengthsText] = useState(
-    existingEval?.strengths.join('\n') || ''
-  );
+  const [strengthsText, setStrengthsText] = useState(existingEval?.strengths.join('\n') || '');
   const [improvementsText, setImprovementsText] = useState(
-    existingEval?.improvements.join('\n') || ''
+    existingEval?.improvements.join('\n') || '',
   );
-  const [recommendations, setRecommendations] = useState(
-    existingEval?.recommendations || ''
-  );
+  const [recommendations, setRecommendations] = useState(existingEval?.recommendations || '');
   const [showAIDetails, setShowAIDetails] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   if (!currentUser || !essay) {
     return (
@@ -67,18 +70,18 @@ export const EssayGradingPage: React.FC = () => {
     );
   }
 
-  const handleSubmitEvaluation = (e: React.FormEvent) => {
+  const handleSubmitEvaluation = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
     setSavedSuccess(false);
+    if (busy) return;
 
     if (!generalComments.trim()) {
       setErrorMsg('Por favor, escreva os comentários gerais para orientar o aluno.');
       return;
     }
 
-    const parsedGrade =
-      grade.trim() !== '' ? Math.max(0, Math.min(100, Number(grade))) : undefined;
+    const parsedGrade = grade.trim() !== '' ? Math.max(0, Math.min(100, Number(grade))) : undefined;
 
     const strengthsList = strengthsText
       .split('\n')
@@ -90,26 +93,30 @@ export const EssayGradingPage: React.FC = () => {
       .map((line) => line.trim())
       .filter(Boolean);
 
-    evaluateEssay(essay.id, {
-      teacherId: currentUser.id,
-      teacherName: currentUser.name,
-      grade: parsedGrade,
-      generalComments: generalComments.trim(),
-      strengths:
-        strengthsList.length > 0
-          ? strengthsList
-          : ['Boa participação e empenho na produção textual.'],
-      improvements:
-        improvementsList.length > 0
-          ? improvementsList
-          : ['Continuar praticando a revisão ortográfica e a estruturação dos parágrafos.'],
-      recommendations:
-        recommendations.trim() ||
-        'Continue lendo as obras do acervo para ampliar ainda mais seu repertório.',
-      evaluatedAt: new Date().toISOString(),
-    });
+    setBusy(true);
+    try {
+      await evaluateEssay(essay.id, {
+        grade: parsedGrade,
+        generalComments: generalComments.trim(),
+        strengths:
+          strengthsList.length > 0
+            ? strengthsList
+            : ['Boa participação e empenho na produção textual.'],
+        improvements:
+          improvementsList.length > 0
+            ? improvementsList
+            : ['Continuar praticando a revisão ortográfica e a estruturação dos parágrafos.'],
+        recommendations:
+          recommendations.trim() ||
+          'Continue lendo as obras do acervo para ampliar ainda mais seu repertório.',
+      });
 
-    setSavedSuccess(true);
+      setSavedSuccess(true);
+    } catch (failure) {
+      setErrorMsg(apiErrorMessage(failure));
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -148,9 +155,7 @@ export const EssayGradingPage: React.FC = () => {
               <span className="inline-flex items-center gap-1.5">
                 <Calendar className="w-4 h-4" />
                 Enviada em{' '}
-                {essay.submittedAt
-                  ? new Date(essay.submittedAt).toLocaleString('pt-BR')
-                  : '-'}
+                {essay.submittedAt ? new Date(essay.submittedAt).toLocaleString('pt-BR') : '-'}
               </span>
             </div>
 
@@ -250,85 +255,88 @@ export const EssayGradingPage: React.FC = () => {
           )}
 
           <form onSubmit={handleSubmitEvaluation} className="space-y-4">
-            <div>
-              <label htmlFor="prof-grade" className="block text-sm font-semibold mb-1">
-                Nota atribuída (0 a 100 — opcional)
-              </label>
-              <input
-                id="prof-grade"
-                type="number"
-                min={0}
-                max={100}
-                value={grade}
-                onChange={(e) => setGrade(e.target.value)}
-                placeholder="Ex: 85"
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300"
-              />
-            </div>
+            <fieldset disabled={busy} className="contents">
+              <div>
+                <label htmlFor="prof-grade" className="block text-sm font-semibold mb-1">
+                  Nota atribuída (0 a 100 — opcional)
+                </label>
+                <input
+                  id="prof-grade"
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={grade}
+                  onChange={(e) => setGrade(e.target.value)}
+                  placeholder="Ex: 85"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300"
+                />
+              </div>
 
-            <div>
-              <label htmlFor="prof-comments" className="block text-sm font-semibold mb-1">
-                Comentários gerais *
-              </label>
-              <textarea
-                id="prof-comments"
-                rows={3}
-                value={generalComments}
-                onChange={(e) => setGeneralComments(e.target.value)}
-                placeholder="Escreva uma mensagem acolhedora e objetiva sobre o texto do aluno..."
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm"
-              />
-            </div>
+              <div>
+                <label htmlFor="prof-comments" className="block text-sm font-semibold mb-1">
+                  Comentários gerais *
+                </label>
+                <textarea
+                  id="prof-comments"
+                  rows={3}
+                  value={generalComments}
+                  onChange={(e) => setGeneralComments(e.target.value)}
+                  placeholder="Escreva uma mensagem acolhedora e objetiva sobre o texto do aluno..."
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm"
+                />
+              </div>
 
-            <div>
-              <label htmlFor="prof-strengths" className="block text-sm font-semibold mb-1">
-                Pontos positivos (um por linha)
-              </label>
-              <textarea
-                id="prof-strengths"
-                rows={3}
-                value={strengthsText}
-                onChange={(e) => setStrengthsText(e.target.value)}
-                placeholder="Ex: Boa clareza na defesa do tema&#10;Uso adequado dos parágrafos"
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm"
-              />
-            </div>
+              <div>
+                <label htmlFor="prof-strengths" className="block text-sm font-semibold mb-1">
+                  Pontos positivos (um por linha)
+                </label>
+                <textarea
+                  id="prof-strengths"
+                  rows={3}
+                  value={strengthsText}
+                  onChange={(e) => setStrengthsText(e.target.value)}
+                  placeholder="Ex: Boa clareza na defesa do tema&#10;Uso adequado dos parágrafos"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm"
+                />
+              </div>
 
-            <div>
-              <label htmlFor="prof-improvements" className="block text-sm font-semibold mb-1">
-                Pontos que precisam melhorar (um por linha)
-              </label>
-              <textarea
-                id="prof-improvements"
-                rows={3}
-                value={improvementsText}
-                onChange={(e) => setImprovementsText(e.target.value)}
-                placeholder="Ex: Revisar acentuação gráfica&#10;Aprofundar a conclusão"
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm"
-              />
-            </div>
+              <div>
+                <label htmlFor="prof-improvements" className="block text-sm font-semibold mb-1">
+                  Pontos que precisam melhorar (um por linha)
+                </label>
+                <textarea
+                  id="prof-improvements"
+                  rows={3}
+                  value={improvementsText}
+                  onChange={(e) => setImprovementsText(e.target.value)}
+                  placeholder="Ex: Revisar acentuação gráfica&#10;Aprofundar a conclusão"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm"
+                />
+              </div>
 
-            <div>
-              <label htmlFor="prof-recommendations" className="block text-sm font-semibold mb-1">
-                Recomendações para o aluno
-              </label>
-              <textarea
-                id="prof-recommendations"
-                rows={2}
-                value={recommendations}
-                onChange={(e) => setRecommendations(e.target.value)}
-                placeholder="Orientações práticas para as próximas produções..."
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm"
-              />
-            </div>
+              <div>
+                <label htmlFor="prof-recommendations" className="block text-sm font-semibold mb-1">
+                  Recomendações para o aluno
+                </label>
+                <textarea
+                  id="prof-recommendations"
+                  rows={2}
+                  value={recommendations}
+                  onChange={(e) => setRecommendations(e.target.value)}
+                  placeholder="Orientações práticas para as próximas produções..."
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm"
+                />
+              </div>
 
-            <button
-              type="submit"
-              className="w-full mt-2 inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-status-success hover:bg-emerald-700 text-white font-semibold text-base shadow-sm transition-colors min-h-[48px]"
-            >
-              <Send className="w-4 h-4" />
-              <span>Enviar feedback</span>
-            </button>
+              <button
+                type="submit"
+                disabled={busy}
+                className="w-full mt-2 inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-status-success hover:bg-emerald-700 text-white font-semibold text-base shadow-sm transition-colors min-h-[48px]"
+              >
+                <Send className="w-4 h-4" />
+                <span>Enviar feedback</span>
+              </button>
+            </fieldset>
           </form>
         </section>
       </div>

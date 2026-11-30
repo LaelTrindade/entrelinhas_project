@@ -12,6 +12,7 @@ export interface User {
 }
 
 export interface Book {
+  canManage?: boolean;
   id: string;
   title: string;
   author: string;
@@ -103,6 +104,8 @@ export interface TalkBackReply {
 }
 
 export interface TalkBackPost {
+  classId: string;
+  className: string;
   id: string;
   authorId: string;
   authorName: string;

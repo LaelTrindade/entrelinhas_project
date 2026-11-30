@@ -12,11 +12,12 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../contexts/authState';
 import { useData } from '../../contexts/dataState';
+import { apiErrorMessage } from '../../services/apiClient';
 import type { TalkBackPost } from '../../types';
 
 export const TalkBackBoard: React.FC = () => {
   const { currentUser } = useAuth();
-  const { talkBackPosts, addTalkBackPost, addTalkBackReply, markTalkBackAsRead } = useData();
+  const { users, talkBackPosts, addTalkBackPost, addTalkBackReply, markTalkBackAsRead } = useData();
 
   const [filter, setFilter] = useState<'all' | 'announcement' | 'question' | 'unread'>('all');
   const [expandedPostId, setExpandedPostId] = useState<string | null>(null);
@@ -27,36 +28,53 @@ export const TalkBackBoard: React.FC = () => {
   const [content, setContent] = useState('');
   const [formError, setFormError] = useState('');
   const [statusNotice, setStatusNotice] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState('');
+  const [chosenClassId, setChosenClassId] = useState('');
+  const classes =
+    users.find((user) => user.id === currentUser?.id)?.classes ?? currentUser?.classes ?? [];
+  const classId = classes.some((item) => item.id === chosenClassId)
+    ? chosenClassId
+    : (classes[0]?.id ?? '');
 
   if (!currentUser) return null;
 
   const isTeacher = currentUser.role === 'teacher';
 
   const filteredPosts = talkBackPosts
-      .filter((post) => {
-        if (filter === 'announcement') return post.type === 'announcement';
-        if (filter === 'question') return post.type === 'question';
-        if (filter === 'unread') return !post.readBy.includes(currentUser.id);
-        return true;
-      })
-      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    .filter((post) => {
+      if (filter === 'announcement') return post.type === 'announcement';
+      if (filter === 'question') return post.type === 'question';
+      if (filter === 'unread') return !post.readBy.includes(currentUser.id);
+      return true;
+    })
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
   const unreadCount = talkBackPosts.filter((p) => !p.readBy.includes(currentUser.id)).length;
 
-  const handleTogglePost = (post: TalkBackPost) => {
+  const handleTogglePost = async (post: TalkBackPost) => {
     if (expandedPostId === post.id) {
       setExpandedPostId(null);
       return;
     }
     setExpandedPostId(post.id);
     if (!post.readBy.includes(currentUser.id)) {
-      markTalkBackAsRead(post.id, currentUser.id);
+      try {
+        await markTalkBackAsRead(post.id);
+      } catch (failure) {
+        setActionError(apiErrorMessage(failure));
+      }
     }
   };
 
-  const handleCreatePost = (e: React.FormEvent) => {
+  const handleCreatePost = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError('');
+    if (busy) return;
+    if (!classId) {
+      setFormError('Solicite o vínculo com uma turma antes de publicar.');
+      return;
+    }
 
     if (!subject.trim()) {
       setFormError('Informe o assunto ou título da publicação.');
@@ -67,38 +85,43 @@ export const TalkBackBoard: React.FC = () => {
       return;
     }
 
-    addTalkBackPost({
-      authorId: currentUser.id,
-      authorName: currentUser.name,
-      authorRole: currentUser.role,
-      type: isTeacher ? 'announcement' : 'question',
-      subject: subject.trim(),
-      content: content.trim(),
-    });
+    setBusy(true);
+    try {
+      await addTalkBackPost({
+        classId,
+        subject: subject.trim(),
+        content: content.trim(),
+      });
 
-    setSubject('');
-    setContent('');
-    setFormOpen(false);
-    setStatusNotice(
-      isTeacher
-        ? 'Comunicado publicado com sucesso! Ele já aparece no painel dos alunos.'
-        : 'Sua dúvida foi enviada ao mural! Os professores receberam uma notificação.'
-    );
+      setSubject('');
+      setContent('');
+      setFormOpen(false);
+      setStatusNotice(
+        isTeacher
+          ? 'Comunicado publicado com sucesso! Ele já aparece no painel dos alunos.'
+          : 'Sua dúvida foi enviada! Os professores da turma receberam uma notificação.',
+      );
+    } catch (failure) {
+      setFormError(apiErrorMessage(failure));
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const handleSendReply = (e: React.FormEvent, postId: string) => {
+  const handleSendReply = async (e: React.FormEvent, postId: string) => {
     e.preventDefault();
     const text = (replyTexts[postId] || '').trim();
-    if (!text) return;
-
-    addTalkBackReply(postId, {
-      authorId: currentUser.id,
-      authorName: currentUser.name,
-      authorRole: currentUser.role,
-      content: text,
-    });
-
-    setReplyTexts((prev) => ({ ...prev, [postId]: '' }));
+    if (!text || busy) return;
+    setBusy(true);
+    setActionError('');
+    try {
+      await addTalkBackReply(postId, text);
+      setReplyTexts((prev) => ({ ...prev, [postId]: '' }));
+    } catch (failure) {
+      setActionError(apiErrorMessage(failure));
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -130,6 +153,11 @@ export const TalkBackBoard: React.FC = () => {
         </button>
       </div>
 
+      {actionError && (
+        <p role="alert" className="p-4 rounded-xl bg-red-50 text-status-danger">
+          {actionError}
+        </p>
+      )}
       {statusNotice && (
         <div
           role="status"
@@ -162,54 +190,82 @@ export const TalkBackBoard: React.FC = () => {
           )}
 
           <form onSubmit={handleCreatePost} className="space-y-4">
-            <div>
-              <label htmlFor="tb-subject" className="block text-sm font-semibold mb-1">
-                {isTeacher ? 'Título do comunicado *' : 'Assunto da dúvida *'}
-              </label>
-              <input
-                id="tb-subject"
-                type="text"
-                value={subject}
-                onChange={(e) => setSubject(e.target.value)}
-                placeholder={
-                  isTeacher
-                    ? 'Ex: Cronograma de entrega da próxima redação'
-                    : 'Ex: Dúvida sobre conclusão da redação'
-                }
-                className="w-full px-4 py-2.5 rounded-lg border border-slate-300"
-              />
-            </div>
+            <fieldset disabled={busy} className="contents">
+              <div>
+                <label htmlFor="tb-class" className="block text-sm font-semibold mb-1">
+                  Turma *
+                </label>
+                <select
+                  id="tb-class"
+                  value={classId}
+                  onChange={(event) => setChosenClassId(event.target.value)}
+                  disabled={busy || !classes.length}
+                  className="w-full px-4 py-2.5 rounded-lg border border-slate-300"
+                >
+                  {!classes.length && <option value="">Nenhuma turma vinculada</option>}
+                  {classes.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+                <p className="mt-2 text-xs text-ink-secondary">
+                  {isTeacher
+                    ? 'O comunicado ficará visível para os membros desta turma.'
+                    : 'Sua dúvida ficará visível para você e os professores desta turma.'}
+                </p>
+              </div>
+              <div>
+                <label htmlFor="tb-subject" className="block text-sm font-semibold mb-1">
+                  {isTeacher ? 'Título do comunicado *' : 'Assunto da dúvida *'}
+                </label>
+                <input
+                  id="tb-subject"
+                  type="text"
+                  value={subject}
+                  onChange={(e) => setSubject(e.target.value)}
+                  placeholder={
+                    isTeacher
+                      ? 'Ex: Cronograma de entrega da próxima redação'
+                      : 'Ex: Dúvida sobre conclusão da redação'
+                  }
+                  className="w-full px-4 py-2.5 rounded-lg border border-slate-300"
+                />
+              </div>
 
-            <div>
-              <label htmlFor="tb-content" className="block text-sm font-semibold mb-1">
-                Mensagem *
-              </label>
-              <textarea
-                id="tb-content"
-                rows={4}
-                value={content}
-                onChange={(e) => setContent(e.target.value)}
-                placeholder="Escreva sua mensagem de forma clara..."
-                className="w-full px-4 py-3 rounded-lg border border-slate-300"
-              />
-            </div>
+              <div>
+                <label htmlFor="tb-content" className="block text-sm font-semibold mb-1">
+                  Mensagem *
+                </label>
+                <textarea
+                  id="tb-content"
+                  rows={4}
+                  value={content}
+                  onChange={(e) => setContent(e.target.value)}
+                  placeholder="Escreva sua mensagem de forma clara..."
+                  className="w-full px-4 py-3 rounded-lg border border-slate-300"
+                />
+              </div>
 
-            <div className="flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setFormOpen(false)}
-                className="px-5 py-2.5 rounded-lg border border-slate-300 text-sm font-semibold"
-              >
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-brand-primary hover:bg-brand-secondary text-white text-sm font-semibold"
-              >
-                <Send className="w-4 h-4" />
-                <span>{isTeacher ? 'Publicar comunicado' : 'Enviar dúvida'}</span>
-              </button>
-            </div>
+              <div className="flex justify-end gap-3">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setFormOpen(false)}
+                  className="px-5 py-2.5 rounded-lg border border-slate-300 text-sm font-semibold"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-brand-primary hover:bg-brand-secondary text-white text-sm font-semibold"
+                >
+                  <Send className="w-4 h-4" />
+                  <span>{isTeacher ? 'Publicar comunicado' : 'Enviar dúvida'}</span>
+                </button>
+              </div>
+            </fieldset>
           </form>
         </section>
       )}
@@ -266,7 +322,7 @@ export const TalkBackBoard: React.FC = () => {
               >
                 <button
                   type="button"
-                  onClick={() => handleTogglePost(post)}
+                  onClick={() => void handleTogglePost(post)}
                   className="w-full text-left p-5 sm:p-6 hover:bg-slate-50/70 transition-colors flex items-start justify-between gap-4"
                 >
                   <div className="space-y-1.5 min-w-0">
@@ -291,7 +347,7 @@ export const TalkBackBoard: React.FC = () => {
 
                       <span className="text-xs text-ink-secondary">
                         Por <strong className="text-ink-primary">{post.authorName}</strong> •{' '}
-                        {new Date(post.createdAt).toLocaleDateString('pt-BR')}
+                        {new Date(post.createdAt).toLocaleDateString('pt-BR')} • {post.className}
                       </span>
                     </div>
 
@@ -303,8 +359,7 @@ export const TalkBackBoard: React.FC = () => {
 
                   <div className="flex items-center gap-2 text-xs font-semibold text-brand-secondary shrink-0 pt-1">
                     <span>
-                      {post.replies.length}{' '}
-                      {post.replies.length === 1 ? 'resposta' : 'respostas'}
+                      {post.replies.length} {post.replies.length === 1 ? 'resposta' : 'respostas'}
                     </span>
                     {isExpanded ? (
                       <ChevronUp className="w-5 h-5" />
@@ -356,29 +411,32 @@ export const TalkBackBoard: React.FC = () => {
                     )}
 
                     <form
-                      onSubmit={(e) => handleSendReply(e, post.id)}
+                      onSubmit={(e) => void handleSendReply(e, post.id)}
                       className="flex flex-col sm:flex-row gap-2.5 pt-2"
                     >
-                      <label htmlFor={`reply-${post.id}`} className="sr-only">
-                        Escrever resposta
-                      </label>
-                      <input
-                        id={`reply-${post.id}`}
-                        type="text"
-                        value={replyTexts[post.id] || ''}
-                        onChange={(e) =>
-                          setReplyTexts((prev) => ({ ...prev, [post.id]: e.target.value }))
-                        }
-                        placeholder="Escreva uma resposta para esta publicação..."
-                        className="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm"
-                      />
-                      <button
-                        type="submit"
-                        className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-brand-primary hover:bg-brand-secondary text-white font-semibold text-sm shrink-0"
-                      >
-                        <Send className="w-4 h-4" />
-                        <span>Responder</span>
-                      </button>
+                      <fieldset disabled={busy} className="contents">
+                        <label htmlFor={`reply-${post.id}`} className="sr-only">
+                          Escrever resposta
+                        </label>
+                        <input
+                          id={`reply-${post.id}`}
+                          type="text"
+                          value={replyTexts[post.id] || ''}
+                          onChange={(e) =>
+                            setReplyTexts((prev) => ({ ...prev, [post.id]: e.target.value }))
+                          }
+                          placeholder="Escreva uma resposta para esta publicação..."
+                          className="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm"
+                        />
+                        <button
+                          type="submit"
+                          disabled={busy}
+                          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-brand-primary hover:bg-brand-secondary text-white font-semibold text-sm shrink-0"
+                        >
+                          <Send className="w-4 h-4" />
+                          <span>Responder</span>
+                        </button>
+                      </fieldset>
                     </form>
                   </div>
                 )}

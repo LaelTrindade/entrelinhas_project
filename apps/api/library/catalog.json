@@ -1,0 +1,82 @@
+[
+  {
+    "id": "book-1",
+    "title": "Dom Casmurro",
+    "author": "Machado de Assis",
+    "category": "Literatura Brasileira",
+    "genre": "Romance",
+    "synopsis": "Narrado em primeira pessoa por Bento Santiago (Bentinho), o romance revisita sua juventude no Rio de Janeiro do século XIX e o intenso relacionamento com Capitu, levantando reflexões sobre memória, ciúme e dúvida.",
+    "license": "Domínio Público",
+    "pages": 256
+  },
+  {
+    "id": "book-2",
+    "title": "O Alienista",
+    "author": "Machado de Assis",
+    "category": "Literatura Brasileira",
+    "genre": "Novela / Sátira",
+    "synopsis": "O médico Simão Bacamarte funda a Casa Verde na cidade de Itaguaí para estudar doenças mentais, mas seus critérios científicos acabam internando quase toda a população local em uma sátira genial sobre poder e razão.",
+    "license": "Domínio Público",
+    "pages": 96
+  },
+  {
+    "id": "book-3",
+    "title": "O Cortiço",
+    "author": "Aluísio Azevedo",
+    "category": "Literatura Brasileira",
+    "genre": "Romance Naturalista",
+    "synopsis": "Retrato vibrante da vida coletiva em uma habitação popular no Rio de Janeiro do final do século XIX, acompanhando trabalhadores, imigrantes e as transformações sociais ao redor do comerciante João Romão.",
+    "license": "Domínio Público",
+    "pages": 288
+  },
+  {
+    "id": "book-4",
+    "title": "Triste Fim de Policarpo Quaresma",
+    "author": "Lima Barreto",
+    "category": "Literatura Brasileira",
+    "genre": "Romance",
+    "synopsis": "Policarpo Quaresma é um funcionário público idealista que ama profundamente o Brasil e busca valorizar a língua, a cultura e a agricultura nacionais, enfrentando a burocracia e os conflitos políticos da Primeira República.",
+    "license": "Domínio Público",
+    "pages": 240
+  },
+  {
+    "id": "book-5",
+    "title": "Memórias Póstumas de Brás Cubas",
+    "author": "Machado de Assis",
+    "category": "Literatura Brasileira",
+    "genre": "Romance",
+    "synopsis": "Um defunto autor decide narrar sua própria vida com ironia e franqueza após a morte, inaugurando o Realismo no Brasil e analisando as aparências da sociedade carioca.",
+    "license": "Domínio Público",
+    "pages": 224
+  },
+  {
+    "id": "book-6",
+    "title": "Iracema",
+    "author": "José de Alencar",
+    "category": "Literatura Brasileira",
+    "genre": "Romance Indianista",
+    "synopsis": "Lenda poética do Ceará que narra o encontro entre a indígena tabajara Iracema e o colonizador português Martim, simbolizando o nascimento histórico e cultural do povo cearense.",
+    "license": "Domínio Público",
+    "pages": 144
+  },
+  {
+    "id": "book-7",
+    "title": "A Metamorfose",
+    "author": "Franz Kafka",
+    "category": "Literatura Universal",
+    "genre": "Novela / Ficção",
+    "synopsis": "Ao acordar certa manhã, o caixeiro-viajante Gregor Samsa descobre que foi transformado em um inseto monstruoso, confrontando o isolamento, as pressões do trabalho e as relações familiares.",
+    "license": "Domínio Público",
+    "pages": 112
+  },
+  {
+    "id": "book-8",
+    "title": "Vidas Secas (Edição de Estudo)",
+    "author": "Graciliano Ramos",
+    "category": "Literatura Brasileira",
+    "genre": "Romance Regionalista",
+    "synopsis": "A jornada de Fabiano, Sinhá Vitória, seus dois filhos e a cadela Baleia pelo sertão nordestino em busca de dignidade, trabalho e sobrevivência diante da seca.",
+    "license": "Domínio Público / Uso Educacional",
+    "pages": 176
+  }
+]

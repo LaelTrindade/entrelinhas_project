@@ -1,17 +1,9 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import {
-  BookOpen,
-  Clock,
-  CheckCircle2,
-  Sliders,
-  Star,
-  X,
-  Calendar,
-  Play,
-} from 'lucide-react';
+import { BookOpen, Clock, CheckCircle2, Sliders, Star, X, Calendar, Play } from 'lucide-react';
 import { useAuth } from '../../contexts/authState';
 import { useData } from '../../contexts/dataState';
+import { apiErrorMessage } from '../../services/apiClient';
 import type { ReadingStatus } from '../../types';
 
 const STATUS_LABELS: Record<ReadingStatus, { label: string; badge: string }> = {
@@ -28,6 +20,9 @@ export const MyBooks: React.FC = () => {
   const [activeTab, setActiveTab] = useState<ReadingStatus>('reading');
   const [selectedUserBookId, setSelectedUserBookId] = useState<string | null>(null);
   const [congratsMessage, setCongratsMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [progressDraft, setProgressDraft] = useState<number | null>(null);
 
   if (!currentUser) return null;
 
@@ -45,13 +40,28 @@ export const MyBooks: React.FC = () => {
     ? books.find((b) => b.id === selectedEntry.bookId) || null
     : null;
 
-  const handleProgressChange = (userBookId: string, newProgress: number, bookTitle: string) => {
-    updateReadingProgress(userBookId, newProgress);
-    if (newProgress >= 100) {
-      setCongratsMessage(
-        `Parabéns! Você concluiu "${bookTitle}". O livro já está disponível para avaliação em Minhas Resenhas.`
-      );
-      setActiveTab('completed');
+  const handleProgressChange = async (
+    userBookId: string,
+    newProgress: number,
+    bookTitle: string,
+  ) => {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      await updateReadingProgress(userBookId, newProgress);
+      setProgressDraft(newProgress);
+      if (newProgress >= 100) {
+        setCongratsMessage(
+          `Parabéns! Você concluiu "${bookTitle}". O livro já está disponível para avaliação em Minhas Resenhas.`,
+        );
+        setActiveTab('completed');
+        setSelectedUserBookId(null);
+      }
+    } catch (failure) {
+      setError(apiErrorMessage(failure));
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -73,6 +83,11 @@ export const MyBooks: React.FC = () => {
         </Link>
       </div>
 
+      {error && (
+        <div role="alert" className="p-4 rounded-xl bg-red-50 text-status-danger">
+          {error}
+        </div>
+      )}
       {congratsMessage && (
         <div
           role="status"
@@ -167,10 +182,14 @@ export const MyBooks: React.FC = () => {
                 <div className="flex-1 min-w-0 flex flex-col justify-between">
                   <div>
                     <div className="flex items-start justify-between gap-2">
-                      <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${statusStyle.badge}`}>
+                      <span
+                        className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${statusStyle.badge}`}
+                      >
                         {statusStyle.label}
                       </span>
-                      <span className="text-sm font-bold text-brand-primary">{entry.progress}%</span>
+                      <span className="text-sm font-bold text-brand-primary">
+                        {entry.progress}%
+                      </span>
                     </div>
 
                     <h2 className="font-bold text-base text-ink-primary mt-2 line-clamp-1">
@@ -192,6 +211,7 @@ export const MyBooks: React.FC = () => {
                     {entry.status === 'want_to_read' && (
                       <button
                         type="button"
+                        disabled={busy}
                         onClick={() => handleProgressChange(entry.id, 5, book.title)}
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-brand-primary hover:bg-brand-secondary text-white text-xs font-semibold"
                       >
@@ -202,7 +222,11 @@ export const MyBooks: React.FC = () => {
 
                     <button
                       type="button"
-                      onClick={() => setSelectedUserBookId(entry.id)}
+                      onClick={() => {
+                        setSelectedUserBookId(entry.id);
+                        setProgressDraft(entry.progress);
+                        setError('');
+                      }}
                       className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 hover:bg-slate-50 text-ink-primary text-xs font-semibold"
                     >
                       <Sliders className="w-3.5 h-3.5" />
@@ -276,7 +300,9 @@ export const MyBooks: React.FC = () => {
                     <span className="block font-medium text-ink-primary">Data de início</span>
                     <span>
                       {selectedEntry.startedAt
-                        ? new Date(selectedEntry.startedAt + 'T12:00:00').toLocaleDateString('pt-BR')
+                        ? new Date(selectedEntry.startedAt + 'T12:00:00').toLocaleDateString(
+                            'pt-BR',
+                          )
                         : 'Não iniciada'}
                     </span>
                   </div>
@@ -288,7 +314,9 @@ export const MyBooks: React.FC = () => {
                     <span className="block font-medium text-ink-primary">Data de conclusão</span>
                     <span>
                       {selectedEntry.completedAt
-                        ? new Date(selectedEntry.completedAt + 'T12:00:00').toLocaleDateString('pt-BR')
+                        ? new Date(selectedEntry.completedAt + 'T12:00:00').toLocaleDateString(
+                            'pt-BR',
+                          )
                         : 'Em aberto'}
                     </span>
                   </div>
@@ -297,36 +325,49 @@ export const MyBooks: React.FC = () => {
 
               <div>
                 <div className="flex justify-between items-center mb-2">
-                  <label htmlFor="progress-slider" className="text-sm font-semibold text-ink-primary">
+                  <label
+                    htmlFor="progress-slider"
+                    className="text-sm font-semibold text-ink-primary"
+                  >
                     Atualizar porcentagem de leitura
                   </label>
                   <span className="text-base font-bold text-brand-primary">
-                    {selectedEntry.progress}%
+                    {progressDraft ?? selectedEntry.progress}%
                   </span>
                 </div>
 
                 <input
                   id="progress-slider"
                   type="range"
+                  disabled={busy}
                   min={0}
                   max={100}
                   step={5}
-                  value={selectedEntry.progress}
-                  onChange={(e) =>
-                    handleProgressChange(
-                      selectedEntry.id,
-                      Number(e.target.value),
-                      selectedBook.title
-                    )
-                  }
+                  value={progressDraft ?? selectedEntry.progress}
+                  onChange={(event) => setProgressDraft(Number(event.target.value))}
                   className="w-full accent-brand-primary cursor-pointer"
                 />
 
+                <button
+                  type="button"
+                  disabled={busy || progressDraft === selectedEntry.progress}
+                  onClick={() =>
+                    void handleProgressChange(
+                      selectedEntry.id,
+                      progressDraft ?? selectedEntry.progress,
+                      selectedBook.title,
+                    )
+                  }
+                  className="mt-3 min-h-[44px] px-4 py-2 rounded-lg bg-brand-primary text-white font-semibold text-sm disabled:opacity-50"
+                >
+                  Salvar progresso
+                </button>
                 <div className="flex flex-wrap gap-2 mt-3">
                   {[25, 50, 75, 100].map((preset) => (
                     <button
                       key={preset}
                       type="button"
+                      disabled={busy}
                       onClick={() =>
                         handleProgressChange(selectedEntry.id, preset, selectedBook.title)
                       }
@@ -338,13 +379,18 @@ export const MyBooks: React.FC = () => {
                 </div>
               </div>
 
+              {error && (
+                <p role="alert" className="text-status-danger">
+                  {error}
+                </p>
+              )}
               <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row justify-end gap-3">
                 {selectedEntry.status !== 'completed' ? (
                   <button
                     type="button"
+                    disabled={busy}
                     onClick={() => {
-                      handleProgressChange(selectedEntry.id, 100, selectedBook.title);
-                      setSelectedUserBookId(null);
+                      void handleProgressChange(selectedEntry.id, 100, selectedBook.title);
                     }}
                     className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-status-success hover:bg-emerald-700 text-white font-semibold text-sm"
                   >

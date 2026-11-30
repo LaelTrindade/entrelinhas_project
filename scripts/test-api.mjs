@@ -45,7 +45,7 @@ const env = {
 try {
   const result = spawnSync('uv', [
     'run', '--frozen', '--package', 'entrelinhas-api', 'python',
-    'apps/api/manage.py', 'test', 'core', 'accounts', '--noinput',
+    'apps/api/manage.py', 'test', 'apps/api', '--noinput',
   ], { cwd: root, env, stdio: 'inherit' });
   if (result.error) process.stderr.write(`${result.error.message}\n`);
   process.exitCode = result.status ?? 1;

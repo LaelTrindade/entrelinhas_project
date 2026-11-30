@@ -11,10 +11,25 @@ interface ProtectedRouteProps {
 }
 
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ allowedRole }) => {
-  const { currentUser, logout, isLoading, sessionError, refreshSession, isLoggingOut, logoutError } = useAuth();
-  const { notifications, markAllNotificationsRead } = useData();
+  const {
+    currentUser,
+    logout,
+    isLoading,
+    sessionError,
+    refreshSession,
+    isLoggingOut,
+    logoutError,
+  } = useAuth();
+  const {
+    notifications,
+    markAllNotificationsRead,
+    isLoading: dataLoading,
+    error: dataError,
+    reload,
+  } = useData();
 
-  if (isLoading || sessionError) return <SessionStatus error={sessionError} onRetry={refreshSession} />;
+  if (isLoading || sessionError)
+    return <SessionStatus error={sessionError} onRetry={refreshSession} />;
 
   if (!currentUser) {
     return <Navigate to="/login" replace />;
@@ -35,7 +50,10 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ allowedRole }) =
     <DashboardLayout
       user={currentUser}
       notifications={userNotifications}
-      onMarkAllRead={() => markAllNotificationsRead(currentUser.id)}
+      onMarkAllRead={markAllNotificationsRead}
+      dataLoading={dataLoading}
+      dataError={dataError}
+      onReload={reload}
       onLogout={logout}
       isLoggingOut={isLoggingOut}
       logoutError={logoutError}
