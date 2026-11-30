@@ -7,6 +7,7 @@ import {
   Star,
   PenTool,
   MessageSquare,
+  Sparkles,
   Users,
   FileCheck,
   UserCircle,
@@ -70,7 +71,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
     { to: '/aluno/biblioteca', label: 'Minha Biblioteca', icon: BookOpen },
     { to: '/aluno/resenhas', label: 'Minhas Resenhas', icon: Star },
     { to: '/aluno/redacoes', label: 'Redações', icon: PenTool },
-    { to: '/aluno/assistente', label: 'Assistente de estudos', icon: MessageSquare },
+    { to: '/aluno/assistente', label: 'Assistente de Estudos', icon: Sparkles },
     { to: '/aluno/talk-back', label: 'Talk Back', icon: MessageSquare },
   ];
 
