@@ -13,12 +13,14 @@ export const RegisterPage: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [classGroup, setClassGroup] = useState('');
+  const [classCode, setClassCode] = useState('');
   const [subjectArea, setSubjectArea] = useState('');
   const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setError('');
 
     if (!name.trim()) {
@@ -31,8 +33,8 @@ export const RegisterPage: React.FC = () => {
       return;
     }
 
-    if (password.length < 6) {
-      setError('A senha deve ter pelo menos 6 caracteres.');
+    if (password.length < 8) {
+      setError('A senha deve ter pelo menos 8 caracteres.');
       return;
     }
 
@@ -41,25 +43,22 @@ export const RegisterPage: React.FC = () => {
       return;
     }
 
-    if (role === 'student' && !classGroup.trim()) {
-      setError('Por favor, informe sua turma ou etapa da EJA.');
-      return;
-    }
-
     if (role === 'teacher' && !subjectArea.trim()) {
       setError('Por favor, informe sua área de atuação ou disciplina.');
       return;
     }
 
-    const result = register({
+    setIsSubmitting(true);
+    const result = await register({
       name,
       email,
       password,
       role,
-      classGroup: role === 'student' ? classGroup : undefined,
+      classCode: role === 'student' ? classCode.trim() || undefined : undefined,
       subjectArea: role === 'teacher' ? subjectArea : undefined,
     });
 
+    setIsSubmitting(false);
     if (!result.ok) {
       setError(result.error || 'Erro ao concluir cadastro.');
       return;
@@ -165,18 +164,20 @@ export const RegisterPage: React.FC = () => {
               />
             </div>
 
+            {role === 'teacher' && <p className="text-sm text-ink-secondary">A equipe responsável vinculará sua conta às turmas após o cadastro.</p>}
+
             {/* Campo dinâmico por perfil */}
             {role === 'student' ? (
               <div>
                 <label htmlFor="classGroup" className="block text-sm font-medium text-ink-primary mb-1">
-                  Turma ou identificação da turma
+                  Código da turma (opcional)
                 </label>
                 <input
                   id="classGroup"
                   type="text"
-                  value={classGroup}
-                  onChange={(e) => setClassGroup(e.target.value)}
-                  placeholder="Ex: EJA Ensino Médio - Etapa II (Noturno)"
+                  value={classCode}
+                  onChange={(e) => setClassCode(e.target.value)}
+                  placeholder="Código fornecido pelo professor"
                   className="w-full px-4 py-3 rounded-lg border border-slate-300 text-ink-primary focus:border-brand-secondary"
                 />
               </div>
@@ -206,7 +207,7 @@ export const RegisterPage: React.FC = () => {
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Mínimo 6 caracteres"
+                  placeholder="Mínimo 8 caracteres"
                   className="w-full px-4 py-3 rounded-lg border border-slate-300 text-ink-primary focus:border-brand-secondary"
                 />
               </div>
@@ -231,9 +232,10 @@ export const RegisterPage: React.FC = () => {
 
             <button
               type="submit"
+              disabled={isSubmitting}
               className="w-full mt-2 py-3.5 px-4 rounded-lg bg-brand-primary hover:bg-brand-secondary text-white font-semibold text-base transition-colors shadow-sm min-h-[48px]"
             >
-              Concluir Cadastro
+              {isSubmitting ? 'Criando conta…' : 'Concluir Cadastro'}
             </button>
           </form>
 

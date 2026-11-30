@@ -2,6 +2,7 @@ import React from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/authState';
 import { useData } from '../../contexts/dataState';
+import { SessionStatus } from './SessionStatus';
 import { DashboardLayout } from '../../layouts/DashboardLayout';
 import type { UserRole } from '../../types';
 
@@ -10,8 +11,10 @@ interface ProtectedRouteProps {
 }
 
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ allowedRole }) => {
-  const { currentUser, logout } = useAuth();
+  const { currentUser, logout, isLoading, sessionError, refreshSession, isLoggingOut, logoutError } = useAuth();
   const { notifications, markAllNotificationsRead } = useData();
+
+  if (isLoading || sessionError) return <SessionStatus error={sessionError} onRetry={refreshSession} />;
 
   if (!currentUser) {
     return <Navigate to="/login" replace />;
@@ -34,6 +37,8 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ allowedRole }) =
       notifications={userNotifications}
       onMarkAllRead={() => markAllNotificationsRead(currentUser.id)}
       onLogout={logout}
+      isLoggingOut={isLoggingOut}
+      logoutError={logoutError}
     />
   );
 };

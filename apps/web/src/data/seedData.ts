@@ -1,5 +1,4 @@
 import type {
-  User,
   Book,
   UserBook,
   BookReview,
@@ -8,65 +7,6 @@ import type {
   AppNotification,
 } from '../types';
 import { generateBookCover } from '../utils/bookCover';
-
-export const SEED_USERS: User[] = [
-  {
-    id: 'student-1',
-    name: 'Carlos Eduardo Silva',
-    email: 'aluno@entrelinhas.com',
-    password: '123456',
-    role: 'student',
-    classGroup: 'EJA Ensino Médio - Etapa II (Noturno)',
-  },
-  {
-    id: 'student-2',
-    name: 'Mariana Aparecida Souza',
-    email: 'mariana.souza@entrelinhas.com',
-    password: '123456',
-    role: 'student',
-    classGroup: 'EJA Ensino Médio - Etapa II (Noturno)',
-  },
-  {
-    id: 'student-3',
-    name: 'José Raimundo Ferreira',
-    email: 'jose.ferreira@entrelinhas.com',
-    password: '123456',
-    role: 'student',
-    classGroup: 'EJA Ensino Fundamental - Fase IV',
-  },
-  {
-    id: 'student-4',
-    name: 'Fernanda Cristina Oliveira',
-    email: 'fernanda.oliveira@entrelinhas.com',
-    password: '123456',
-    role: 'student',
-    classGroup: 'EJA Ensino Médio - Etapa I (Noturno)',
-  },
-  {
-    id: 'student-5',
-    name: 'Antônio Marcos Santos',
-    email: 'antonio.santos@entrelinhas.com',
-    password: '123456',
-    role: 'student',
-    classGroup: 'EJA Ensino Fundamental - Fase IV',
-  },
-  {
-    id: 'teacher-1',
-    name: 'Profa. Helena Martins',
-    email: 'professor@entrelinhas.com',
-    password: '123456',
-    role: 'teacher',
-    subjectArea: 'Língua Portuguesa, Literatura e Redação',
-  },
-  {
-    id: 'teacher-2',
-    name: 'Prof. Ricardo Almeida',
-    email: 'ricardo.almeida@entrelinhas.com',
-    password: '123456',
-    role: 'teacher',
-    subjectArea: 'Leitura e Produção Textual',
-  },
-];
 
 export const SEED_BOOKS: Book[] = [
   {

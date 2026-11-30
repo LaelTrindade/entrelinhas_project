@@ -18,8 +18,9 @@ interface DataContextType {
   essays: Essay[];
   talkBackPosts: TalkBackPost[];
   notifications: AppNotification[];
-  addUser: (user: User) => void;
-  updateUser: (user: User) => void;
+  usersLoading: boolean;
+  usersError: string;
+  reloadUsers: () => void;
   addBook: (book: Omit<Book, 'id'>) => void;
   updateBook: (book: Book) => void;
   deleteBook: (bookId: string) => void;

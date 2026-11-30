@@ -1,0 +1,74 @@
+import json
+from functools import wraps
+
+from django.core.exceptions import RequestDataTooBig
+from django.http import JsonResponse
+from django.views.decorators.cache import never_cache
+
+from .models import Profile
+
+
+class ApiError(Exception):
+    def __init__(self, message, *, status=400, fields=None):
+        self.message = message
+        self.status = status
+        self.fields = fields
+        super().__init__(message)
+
+
+def read_json(request, allowed_fields):
+    if request.content_type != "application/json":
+        raise ApiError("Envie os dados no formato JSON.", status=415)
+    try:
+        data = json.loads(request.body)
+    except (ValueError, UnicodeDecodeError) as error:
+        raise ApiError("JSON inválido. Verifique os dados enviados.") from error
+    except RequestDataTooBig as error:
+        raise ApiError("Os dados enviados excedem o limite permitido.", status=413) from error
+    if not isinstance(data, dict):
+        raise ApiError("Envie um objeto JSON.")
+    unexpected = set(data) - set(allowed_fields)
+    if unexpected:
+        raise ApiError(
+            "Há campos não permitidos nesta operação.",
+            fields={key: ["Campo não permitido."] for key in sorted(unexpected)},
+        )
+    return data
+
+
+def api_view(methods, *, authenticated=False):
+    def decorate(view):
+        @never_cache
+        @wraps(view)
+        def wrapped(request, *args, **kwargs):
+            if request.method not in methods:
+                response = JsonResponse({"error": "Método não permitido."}, status=405)
+                response["Allow"] = ", ".join(methods)
+                return response
+            try:
+                if authenticated:
+                    if not request.user.is_authenticated or not request.user.is_active:
+                        raise ApiError("Entre na sua conta para continuar.", status=401)
+                    try:
+                        request.account_profile = request.user.profile
+                    except Profile.DoesNotExist as error:
+                        raise ApiError(
+                            "Sua conta não possui um perfil da plataforma.", status=401
+                        ) from error
+                return view(request, *args, **kwargs)
+            except ApiError as error:
+                payload = {"error": error.message}
+                if error.fields:
+                    payload["fields"] = error.fields
+                return JsonResponse(payload, status=error.status)
+
+        return wrapped
+
+    return decorate
+
+
+def csrf_failure(request, reason=""):
+    return JsonResponse(
+        {"error": "Sua sessão de segurança expirou. Atualize a página e tente novamente."},
+        status=403,
+    )
