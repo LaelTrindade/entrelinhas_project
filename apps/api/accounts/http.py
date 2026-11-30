@@ -2,6 +2,7 @@ import json
 from functools import wraps
 
 from django.core.exceptions import RequestDataTooBig
+from django.db import InterfaceError, OperationalError
 from django.http import JsonResponse
 from django.views.decorators.cache import never_cache
 
@@ -91,6 +92,16 @@ def api_view(methods, *, authenticated=False):
                 if error.fields:
                     payload["fields"] = error.fields
                 return JsonResponse(payload, status=error.status)
+            except (OperationalError, InterfaceError):
+                response = JsonResponse(
+                    {
+                        "error": "Não foi possível acessar seus dados agora. "
+                        "Tente novamente em instantes."
+                    },
+                    status=503,
+                )
+                response["Retry-After"] = "5"
+                return response
 
         return wrapped
 

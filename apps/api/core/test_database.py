@@ -36,6 +36,21 @@ class DatabaseConfigurationTests(SimpleTestCase):
         self.assertEqual(database["OPTIONS"]["connect_timeout"], 10)
         self.assertTrue(database["CONN_HEALTH_CHECKS"])
 
+    def test_pool_limita_conexoes_e_devolve_ao_fim_da_requisicao(self):
+        database, _ = self.configure(DATABASE_URL=self.remote_url)
+        self.assertEqual(database["CONN_MAX_AGE"], 0)
+        self.assertEqual(
+            database["OPTIONS"]["pool"],
+            {"min_size": 0, "max_size": 4, "timeout": 5, "max_idle": 30},
+        )
+        database, _ = self.configure(DATABASE_URL=self.remote_url, DJANGO_DB_POOL_MAX_SIZE="2")
+        self.assertEqual(database["OPTIONS"]["pool"]["max_size"], 2)
+
+    def test_tamanho_invalido_do_pool_e_rejeitado(self):
+        for value in ("", "zero", "0", "-1", "1.5", "51"):
+            with self.subTest(value=value), self.assertRaises(ImproperlyConfigured):
+                self.configure(DATABASE_URL=self.remote_url, DJANGO_DB_POOL_MAX_SIZE=value)
+
     def test_decodifica_senha_sem_alterar_seus_caracteres(self):
         database, _ = self.configure(
             DATABASE_URL="postgres://usuario:p%40ss%3A%2F%23%25%20word@db.example.com/banco"

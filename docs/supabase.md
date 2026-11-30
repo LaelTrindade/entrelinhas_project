@@ -36,6 +36,14 @@ O `search_path` contém somente o schema da aplicação: se ele estiver ausente,
 
 `db:prepare` é idempotente e não apaga dados. `db:check` somente consulta o banco: verifica conexão, schema ativo, TLS em conexões remotas e migrations pendentes. `GET /api/health` continua sendo uma verificação HTTP simples, sem consultar o banco.
 
+## Limite de conexões e falha ao verificar sessão
+
+O Django reutiliza um pool local de até quatro conexões PostgreSQL por processo, configurável por `DJANGO_DB_POOL_MAX_SIZE`. Cada requisição devolve sua conexão ao pool; requisições excedentes aguardam até cinco segundos por uma vaga. O pool não mantém um mínimo de conexões abertas e libera conexões ociosas após 30 segundos. Isso evita que cada requisição HTTP mantenha uma conexão própria durante toda a vida do socket.
+
+O limite é por processo, não por repositório nem por usuário. Ao executar várias instâncias ou compartilhar o Supabase com outros desenvolvedores, some os limites e reserve conexões para migrations e administração. Um erro `EMAXCONNSESSION` indica esgotamento de conexões do Session pooler; não significa que houve esse número de pessoas usando a aplicação. Reinicie as APIs após atualizar as dependências e a configuração; conexões de processos antigos continuam contando até serem fechadas.
+
+Se a tela informar falha ao verificar a sessão, execute `npm run db:check` no computador afetado. Falha de resolução do endereço direto pede conferir a conectividade IPv6 ou configurar a URI do Session pooler copiada do painel. Timeout pede verificar rede e restrições de acesso. A API responde com HTTP 503 quando o banco fica indisponível durante a consulta de sessão; a interface preserva a sessão e permite tentar novamente.
+
 Conexões remotas exigem TLS (`sslmode=require` por padrão). Para verificar também o certificado e o hostname, configure `sslmode=verify-full` e `sslrootcert` na URI conforme os certificados disponibilizados pelo Supabase. A configuração não aceita `sslmode=disable` em hosts remotos.
 
 ## Dados locais e contas
