@@ -8,7 +8,7 @@ import {
   Sparkles,
   ArrowRight,
 } from 'lucide-react';
-import { useData } from '../../contexts/DataContext';
+import { useData } from '../../contexts/dataState';
 
 export const EssaysReviewList: React.FC = () => {
   const { essays } = useData();

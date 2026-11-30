@@ -10,8 +10,8 @@ import {
   Calendar,
   Play,
 } from 'lucide-react';
-import { useAuth } from '../../contexts/AuthContext';
-import { useData } from '../../contexts/DataContext';
+import { useAuth } from '../../contexts/authState';
+import { useData } from '../../contexts/dataState';
 import type { ReadingStatus } from '../../types';
 
 const STATUS_LABELS: Record<ReadingStatus, { label: string; badge: string }> = {

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { BookOpen, Eye, EyeOff, AlertCircle, CheckCircle2, UserCheck, GraduationCap } from 'lucide-react';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../contexts/authState';
 
 export const LoginPage: React.FC = () => {
   const { login } = useAuth();
@@ -34,7 +34,7 @@ export const LoginPage: React.FC = () => {
       return;
     }
 
-    const result = login(email, password);
+    const result = login(email, password, rememberMe);
     if (!result.ok) {
       setError(result.error || 'Não foi possível entrar.');
       return;
@@ -140,7 +140,7 @@ export const LoginPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex items-center justify-between text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
               <label className="flex items-center gap-2 cursor-pointer select-none">
                 <input
                   type="checkbox"

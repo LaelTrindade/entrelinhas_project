@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import {
   MessageSquare,
   Megaphone,
@@ -10,8 +10,8 @@ import {
   ChevronUp,
   X,
 } from 'lucide-react';
-import { useAuth } from '../../contexts/AuthContext';
-import { useData } from '../../contexts/DataContext';
+import { useAuth } from '../../contexts/authState';
+import { useData } from '../../contexts/dataState';
 import type { TalkBackPost } from '../../types';
 
 export const TalkBackBoard: React.FC = () => {
@@ -32,8 +32,7 @@ export const TalkBackBoard: React.FC = () => {
 
   const isTeacher = currentUser.role === 'teacher';
 
-  const filteredPosts = useMemo(() => {
-    return talkBackPosts
+  const filteredPosts = talkBackPosts
       .filter((post) => {
         if (filter === 'announcement') return post.type === 'announcement';
         if (filter === 'question') return post.type === 'question';
@@ -41,7 +40,6 @@ export const TalkBackBoard: React.FC = () => {
         return true;
       })
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  }, [talkBackPosts, filter, currentUser.id]);
 
   const unreadCount = talkBackPosts.filter((p) => !p.readBy.includes(currentUser.id)).length;
 

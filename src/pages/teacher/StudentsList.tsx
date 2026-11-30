@@ -9,7 +9,7 @@ import {
   Star,
   GraduationCap,
 } from 'lucide-react';
-import { useData } from '../../contexts/DataContext';
+import { useData } from '../../contexts/dataState';
 import type { User } from '../../types';
 
 export const StudentsList: React.FC = () => {

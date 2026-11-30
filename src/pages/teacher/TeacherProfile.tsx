@@ -7,7 +7,7 @@ import {
   LogOut,
   CheckCircle2,
 } from 'lucide-react';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../contexts/authState';
 
 export const TeacherProfile: React.FC = () => {
   const { currentUser, updateCurrentUser, logout } = useAuth();

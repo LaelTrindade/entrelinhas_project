@@ -8,7 +8,7 @@ import {
   CheckCircle2,
   ShieldCheck,
 } from 'lucide-react';
-import { useData } from '../../contexts/DataContext';
+import { useData } from '../../contexts/dataState';
 import type { Book } from '../../types';
 
 export const CatalogManager: React.FC = () => {

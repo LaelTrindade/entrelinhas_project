@@ -10,27 +10,11 @@ import {
   Award,
   ArrowRight,
 } from 'lucide-react';
-import { useAuth } from '../../contexts/AuthContext';
-import { useData } from '../../contexts/DataContext';
+import { useAuth } from '../../contexts/authState';
+import { useData } from '../../contexts/dataState';
 import type { EssayStatus } from '../../types';
 
-const SEEN_EVALS_KEY = 'entrelinhas_seen_evaluations_v1';
-
-export function getSeenEvaluations(): string[] {
-  try {
-    const raw = localStorage.getItem(SEEN_EVALS_KEY);
-    return raw ? (JSON.parse(raw) as string[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-export function markEvaluationAsSeen(essayId: string) {
-  const current = getSeenEvaluations();
-  if (!current.includes(essayId)) {
-    localStorage.setItem(SEEN_EVALS_KEY, JSON.stringify([...current, essayId]));
-  }
-}
+import { getSeenEvaluations } from '../../utils/seenEvaluations';
 
 const STATUS_META: Record<
   EssayStatus,

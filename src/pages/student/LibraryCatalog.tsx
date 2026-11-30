@@ -10,8 +10,8 @@ import {
   ShieldCheck,
   FileText,
 } from 'lucide-react';
-import { useAuth } from '../../contexts/AuthContext';
-import { useData } from '../../contexts/DataContext';
+import { useAuth } from '../../contexts/authState';
+import { useData } from '../../contexts/dataState';
 import type { Book } from '../../types';
 
 export const LibraryCatalog: React.FC = () => {

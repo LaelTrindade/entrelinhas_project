@@ -1,7 +1,7 @@
 import React from 'react';
 import { Navigate } from 'react-router-dom';
-import { useAuth } from '../../contexts/AuthContext';
-import { useData } from '../../contexts/DataContext';
+import { useAuth } from '../../contexts/authState';
+import { useData } from '../../contexts/dataState';
 import { DashboardLayout } from '../../layouts/DashboardLayout';
 import type { UserRole } from '../../types';
 

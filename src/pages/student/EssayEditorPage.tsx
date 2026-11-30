@@ -12,10 +12,10 @@ import {
   Info,
   Loader2,
 } from 'lucide-react';
-import { useAuth } from '../../contexts/AuthContext';
-import { useData } from '../../contexts/DataContext';
+import { useAuth } from '../../contexts/authState';
+import { useData } from '../../contexts/dataState';
 import { analyzeEssayLocally } from '../../services/aiAnalyzerService';
-import { markEvaluationAsSeen } from './EssaysPage';
+import { markEvaluationAsSeen } from '../../utils/seenEvaluations';
 import type { AIAnalysis, Essay } from '../../types';
 
 const CRITERIA_LABELS: { key: keyof AIAnalysis['criteria']; label: string }[] = [

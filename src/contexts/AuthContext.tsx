@@ -1,37 +1,16 @@
-import React, { createContext, useContext, useState } from 'react';
-import type { User, UserRole } from '../types';
-import { useData } from './DataContext';
-
-const SESSION_KEY = 'entrelinhas_current_user_id_v1';
-
-interface RegisterPayload {
-  name: string;
-  email: string;
-  password: string;
-  role: UserRole;
-  classGroup?: string;
-  subjectArea?: string;
-}
-
-interface AuthContextType {
-  currentUser: User | null;
-  login: (email: string, password: string) => { ok: boolean; error?: string; role?: UserRole };
-  register: (payload: RegisterPayload) => { ok: boolean; error?: string; role?: UserRole };
-  logout: () => void;
-  updateCurrentUser: (updated: User) => void;
-}
-
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+import React, { useState } from 'react';
+import type { User } from '../types';
+import { AuthContext, type RegisterPayload } from './authState';
+import { useData } from './dataState';
+import { clearSession, readSession, saveSession } from '../utils/sessionStorage';
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { users, addUser, updateUser } = useData();
-  const [currentUserId, setCurrentUserId] = useState<string | null>(() =>
-    localStorage.getItem(SESSION_KEY)
-  );
+  const [currentUserId, setCurrentUserId] = useState<string | null>(readSession);
 
   const currentUser = users.find((u) => u.id === currentUserId) || null;
 
-  const login = (email: string, password: string) => {
+  const login = (email: string, password: string, rememberMe = true) => {
     const normalizedEmail = email.trim().toLowerCase();
     const found = users.find((u) => u.email.toLowerCase() === normalizedEmail);
 
@@ -43,7 +22,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return { ok: false, error: 'Senha incorreta. Tente novamente.' };
     }
 
-    localStorage.setItem(SESSION_KEY, found.id);
+    saveSession(found.id, rememberMe);
     setCurrentUserId(found.id);
     return { ok: true, role: found.role };
   };
@@ -70,13 +49,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
 
     addUser(newUser);
-    localStorage.setItem(SESSION_KEY, newUser.id);
+    saveSession(newUser.id, true);
     setCurrentUserId(newUser.id);
     return { ok: true, role: newUser.role };
   };
 
   const logout = () => {
-    localStorage.removeItem(SESSION_KEY);
+    clearSession();
     setCurrentUserId(null);
   };
 
@@ -90,11 +69,3 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     </AuthContext.Provider>
   );
 };
-
-export function useAuth() {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth deve ser utilizado dentro de um AuthProvider');
-  }
-  return context;
-}

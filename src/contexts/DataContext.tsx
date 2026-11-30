@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { useState, useEffect, useReducer } from 'react';
 import type {
   User,
   Book,
@@ -20,6 +20,8 @@ import {
   SEED_NOTIFICATIONS,
 } from '../data/seedData';
 import { generateBookCover } from '../utils/bookCover';
+import { DataContext } from './dataState';
+import { essayWorkflowReducer } from './essayWorkflow';
 
 const STORAGE_KEYS = {
   USERS: 'entrelinhas_users_v1',
@@ -40,37 +42,6 @@ function loadFromStorage<T>(key: string, fallback: T): T {
   }
 }
 
-interface DataContextType {
-  users: User[];
-  books: Book[];
-  userBooks: UserBook[];
-  reviews: BookReview[];
-  essays: Essay[];
-  talkBackPosts: TalkBackPost[];
-  notifications: AppNotification[];
-  addUser: (user: User) => void;
-  updateUser: (user: User) => void;
-  addBook: (book: Omit<Book, 'id'>) => void;
-  updateBook: (book: Book) => void;
-  deleteBook: (bookId: string) => void;
-  addOrStartBook: (userId: string, bookId: string, startImmediately?: boolean) => void;
-  updateReadingProgress: (userBookId: string, progress: number) => void;
-  saveReview: (review: Omit<BookReview, 'id' | 'createdAt'> & { id?: string }) => void;
-  saveEssay: (essay: Essay) => void;
-  submitEssayForReview: (essayId: string) => void;
-  evaluateEssay: (essayId: string, evaluation: TeacherEvaluation) => void;
-  addTalkBackPost: (post: Omit<TalkBackPost, 'id' | 'createdAt' | 'readBy' | 'replies'>) => void;
-  addTalkBackReply: (
-    postId: string,
-    reply: { authorId: string; authorName: string; authorRole: 'student' | 'teacher'; content: string }
-  ) => void;
-  markTalkBackAsRead: (postId: string, userId: string) => void;
-  markAllNotificationsRead: (userId: string) => void;
-  resetDemoData: () => void;
-}
-
-const DataContext = createContext<DataContextType | undefined>(undefined);
-
 export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [users, setUsers] = useState<User[]>(() => loadFromStorage(STORAGE_KEYS.USERS, SEED_USERS));
   const [books, setBooks] = useState<Book[]>(() => loadFromStorage(STORAGE_KEYS.BOOKS, SEED_BOOKS));
@@ -80,14 +51,12 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [reviews, setReviews] = useState<BookReview[]>(() =>
     loadFromStorage(STORAGE_KEYS.REVIEWS, SEED_REVIEWS)
   );
-  const [essays, setEssays] = useState<Essay[]>(() =>
-    loadFromStorage(STORAGE_KEYS.ESSAYS, SEED_ESSAYS)
-  );
+  const [{ essays, notifications }, dispatchWorkflow] = useReducer(essayWorkflowReducer, null, () => ({
+    essays: loadFromStorage<Essay[]>(STORAGE_KEYS.ESSAYS, SEED_ESSAYS),
+    notifications: loadFromStorage<AppNotification[]>(STORAGE_KEYS.NOTIFICATIONS, SEED_NOTIFICATIONS),
+  }));
   const [talkBackPosts, setTalkBackPosts] = useState<TalkBackPost[]>(() =>
     loadFromStorage(STORAGE_KEYS.TALKBACK, SEED_TALKBACK)
-  );
-  const [notifications, setNotifications] = useState<AppNotification[]>(() =>
-    loadFromStorage(STORAGE_KEYS.NOTIFICATIONS, SEED_NOTIFICATIONS)
   );
 
   useEffect(() => {
@@ -125,7 +94,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       read: false,
       createdAt: new Date().toISOString(),
     };
-    setNotifications((prev) => [newNotif, ...prev]);
+    dispatchWorkflow({ type: 'notify', notification: newNotif });
   };
 
   const addUser = (user: User) => setUsers((prev) => [...prev, user]);
@@ -187,7 +156,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUserBooks((prev) =>
       prev.map((ub) => {
         if (ub.id !== userBookId) return ub;
-        let status: ReadingStatus = ub.status;
+        let status: ReadingStatus;
         let startedAt = ub.startedAt;
         let completedAt = ub.completedAt;
 
@@ -230,66 +199,25 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const saveEssay = (essay: Essay) => {
-    setEssays((prev) => {
-      const exists = prev.some((e) => e.id === essay.id);
-      if (exists) {
-        return prev.map((e) => (e.id === essay.id ? essay : e));
-      }
-      return [essay, ...prev];
-    });
+    dispatchWorkflow({ type: 'save', essay });
   };
 
   const submitEssayForReview = (essayId: string) => {
-    const now = new Date().toISOString();
-    let targetEssay: Essay | undefined;
-
-    setEssays((prev) =>
-      prev.map((e) => {
-        if (e.id !== essayId) return e;
-        targetEssay = {
-          ...e,
-          status: 'pending_review',
-          submittedAt: now,
-          updatedAt: now,
-        };
-        return targetEssay;
-      })
-    );
-
-    if (targetEssay) {
-      pushNotification({
-        userId: targetEssay.assignedTeacherId || 'teacher-1',
-        title: 'Nova redação enviada',
-        message: `${targetEssay.studentName} enviou "${targetEssay.title}" para avaliação.`,
-        linkTo: '/professor/redacoes',
-      });
-    }
+    dispatchWorkflow({
+      type: 'submit',
+      essayId,
+      now: new Date().toISOString(),
+      notificationId: `notif-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
+    });
   };
 
   const evaluateEssay = (essayId: string, evaluation: TeacherEvaluation) => {
-    let targetEssay: Essay | undefined;
-
-    setEssays((prev) =>
-      prev.map((e) => {
-        if (e.id !== essayId) return e;
-        targetEssay = {
-          ...e,
-          status: 'evaluated',
-          teacherEvaluation: evaluation,
-          updatedAt: evaluation.evaluatedAt,
-        };
-        return targetEssay;
-      })
-    );
-
-    if (targetEssay) {
-      pushNotification({
-        userId: targetEssay.studentId,
-        title: 'Sua redação foi avaliada!',
-        message: `${evaluation.teacherName} enviou o feedback de "${targetEssay.title}".`,
-        linkTo: '/aluno/redacoes',
-      });
-    }
+    dispatchWorkflow({
+      type: 'evaluate',
+      essayId,
+      evaluation,
+      notificationId: `notif-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
+    });
   };
 
   const addTalkBackPost = (post: Omit<TalkBackPost, 'id' | 'createdAt' | 'readBy' | 'replies'>) => {
@@ -360,9 +288,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const markAllNotificationsRead = (userId: string) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n.userId === userId ? { ...n, read: true } : n))
-    );
+    dispatchWorkflow({ type: 'markRead', userId });
   };
 
   const resetDemoData = () => {
@@ -370,9 +296,8 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setBooks(SEED_BOOKS);
     setUserBooks(SEED_USER_BOOKS);
     setReviews(SEED_REVIEWS);
-    setEssays(SEED_ESSAYS);
+    dispatchWorkflow({ type: 'reset', essays: SEED_ESSAYS, notifications: SEED_NOTIFICATIONS });
     setTalkBackPosts(SEED_TALKBACK);
-    setNotifications(SEED_NOTIFICATIONS);
   };
 
   return (
@@ -407,11 +332,3 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     </DataContext.Provider>
   );
 };
-
-export function useData() {
-  const context = useContext(DataContext);
-  if (!context) {
-    throw new Error('useData deve ser utilizado dentro de um DataProvider');
-  }
-  return context;
-}

@@ -10,8 +10,8 @@ import {
   Sparkles,
   Award,
 } from 'lucide-react';
-import { useAuth } from '../../contexts/AuthContext';
-import { useData } from '../../contexts/DataContext';
+import { useAuth } from '../../contexts/authState';
+import { useData } from '../../contexts/dataState';
 import type { EssayStatus } from '../../types';
 
 const ESSAY_STATUS_CONFIG: Record<

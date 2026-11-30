@@ -12,8 +12,8 @@ import {
   ChevronDown,
   ChevronUp,
 } from 'lucide-react';
-import { useAuth } from '../../contexts/AuthContext';
-import { useData } from '../../contexts/DataContext';
+import { useAuth } from '../../contexts/authState';
+import { useData } from '../../contexts/dataState';
 import type { AIAnalysis } from '../../types';
 
 const CRITERIA_LABELS: { key: keyof AIAnalysis['criteria']; label: string }[] = [

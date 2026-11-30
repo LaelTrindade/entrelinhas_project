@@ -27,7 +27,7 @@ A plataforma integra **leitura, escrita e mediação docente** em um único ambi
 ## 2. Funcionalidades da Plataforma
 
 ### Autenticação e Controle de Acesso
-* Login com validação de perfil (`Aluno` ou `Professor`) e opção *Lembrar de mim*.
+* Login com validação de perfil (`Aluno` ou `Professor`) e opção *Lembrar de mim*: marcada, mantém a sessão entre visitas; desmarcada, mantém apenas na sessão da aba (`sessionStorage`). Sair da conta limpa ambos os armazenamentos.
 * Cadastro de novos usuários com definição de turma (alunos) ou área de atuação (professores).
 * Proteção de rotas por perfil (`ProtectedRoute`) e botões de acesso rápido com contas demonstrativas.
 
@@ -52,6 +52,7 @@ A plataforma integra **leitura, escrita e mediação docente** em um único ambi
 
 * **Identidade Visual:** Paleta sóbria e acolhedora pensada para leitura prolongada sem fadiga visual (`#174A68` azul profundo institucional, `#286C8B` azul de apoio, `#F7F9FC` fundo claro suave e `#263746` tipografia de alto contraste).
 * **Tipografia e Legibilidade:** Fonte **Inter** com hierarquia clara e espaçamento confortável.
+* **Acessibilidade assistiva:** Painel disponível em todas as telas, com fonte de 100% a 150%, alto contraste e preferências salvas no navegador. Leitura em voz alta em português nos navegadores compatíveis com Web Speech API, com opção de parar; a leitura é interrompida ao navegar ou fechar o painel.
 * **Usabilidade e Responsividade:** Áreas de clique amplas (`min-h-[44px]`/`48px`), navegação via barra lateral fixa em desktop e menu drawer retrátil em dispositivos móveis, além de indicadores visuais de foco (`focus-visible`) para navegação por teclado.
 
 ---
@@ -72,7 +73,7 @@ A plataforma integra **leitura, escrita e mediação docente** em um único ambi
 ## 5. Como Executar o Projeto Localmente
 
 ### Pré-requisitos
-* **Node.js** (v18 ou superior) e **npm** instalados.
+* **Node.js** (v22.13+ na linha 22 LTS, ou v24+) e **npm** instalados.
 
 ### Passo a passo
 ```bash
@@ -121,7 +122,7 @@ src/
 Este repositório entrega o **Frontend completo e funcional em formato de MVP interativo**. Toda a lógica de interface, fluxos de navegação e regras de negócio visuais já estão implementadas e validadas em build (`npm run build`), operando localmente no navegador sem dependência de servidor externo.
 
 ### O que já está pronto nesta entrega
-* Todas as 15 telas previstas para os perfis de **Aluno**, **Professor** e **Autenticação**.
+* Todas as 16 telas previstas para os perfis de **Aluno**, **Professor** e **Autenticação**.
 * Fluxo completo de ponta a ponta simulado via `AuthContext` e `DataContext` (criação/envio de redação, bloqueio pós-envio, correção docente, atualização de progresso de leitura, resenhas, CRUD de livros e notificações).
 * Contratos de dados rigorosamente tipados em TypeScript (`src/types/index.ts`).
 
@@ -133,7 +134,30 @@ Este repositório entrega o **Frontend completo e funcional em formato de MVP in
    * Implementar autenticação real no servidor (JWT ou cookies HTTP-only), hashing de senhas e middleware de autorização por perfil (`student` vs `teacher`).
 3. **Integração com IA Generativa (Backend / IA):**
    * Substituir a função heurística local em **`src/services/aiAnalyzerService.ts`** (`analyzeEssayLocally`) por uma requisição assíncrona ao endpoint de IA do backend, mantendo o retorno compatível com a interface `AIAnalysis` (nota geral + 7 critérios + pontos positivos, melhorias e sugestões).
-4. **Acessibilidade Assistiva (Frontend / UX):**
-   * Adicionar barra de ferramentas de acessibilidade voltada ao público da EJA: leitura de tela em voz alta (*Text-to-Speech* via Web Speech API), controles de aumento/redução de fonte e modo de alto contraste.
-5. **QA e Testes com Usuários Reais:**
+4. **QA e Testes com Usuários Reais:**
    * Realizar testes de usabilidade com alunos e professores da EJA para validar a clareza dos textos, o conforto visual e o fluxo de envio e correção de redações em dispositivos móveis e computadores.
+
+## 8. Verificação do frontend
+
+```bash
+npm run build
+npm run lint
+
+# Instalação do navegador de testes (uma vez por ambiente)
+npx playwright install chromium
+npm run test:e2e
+```
+
+Os testes abrem o aplicativo em um navegador isolado e cobrem sessão temporária e persistente, cadastro, conclusão de leitura e resenha, envio/correção de redação com notificações, preferências de acessibilidade no celular e operação por teclado. O teste de voz simula a Web Speech API para verificar o texto enviado e o cancelamento; a qualidade da voz depende das vozes instaladas no dispositivo e precisa de conferência manual.
+
+O Playwright inicia o servidor local automaticamente. Para usar um Chromium já instalado, informe seu executável em `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`.
+
+### Roteiro para avaliação com usuários da EJA
+
+1. Pedir ao aluno para entrar, ajustar o tamanho do texto e experimentar contraste e leitura em voz alta. Observar se encontra os controles e consegue voltar ao padrão.
+2. Pedir para encontrar um livro, iniciar a leitura, atualizar o progresso e registrar uma resenha. Observar termos ou botões que geram dúvidas.
+3. Pedir para criar uma redação, salvar, revisar a análise demonstrativa e enviar ao professor. Confirmar se entende quando o texto deixa de ser editável.
+4. Pedir ao professor para localizar a redação e enviar nota e orientações; depois, pedir ao aluno para encontrar o retorno.
+5. Repetir os passos relevantes em celular e computador; registrar tarefas concluídas, pontos de dificuldade, necessidade de ajuda e comentários sobre legibilidade.
+
+Os testes automatizados não substituem essa avaliação com participantes. Os dados continuam locais ao navegador, portanto o percurso entre aluno e professor deve ser demonstrado trocando as contas no mesmo navegador.
