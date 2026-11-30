@@ -70,6 +70,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
     { to: '/aluno/biblioteca', label: 'Minha Biblioteca', icon: BookOpen },
     { to: '/aluno/resenhas', label: 'Minhas Resenhas', icon: Star },
     { to: '/aluno/redacoes', label: 'Redações', icon: PenTool },
+    { to: '/aluno/assistente', label: 'Assistente de estudos', icon: MessageSquare },
     { to: '/aluno/talk-back', label: 'Talk Back', icon: MessageSquare },
   ];
 
@@ -78,6 +79,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
     { to: '/professor/redacoes', label: 'Avaliar Redações', icon: FileCheck },
     { to: '/professor/alunos', label: 'Alunos', icon: Users },
     { to: '/professor/acervo', label: 'Gerenciar Acervo', icon: Library },
+    { to: '/professor/assistente', label: 'Assistente de estudos', icon: MessageSquare },
     { to: '/professor/talk-back', label: 'Talk Back', icon: MessageSquare },
     { to: '/professor/perfil', label: 'Meu Perfil', icon: UserCircle },
   ];

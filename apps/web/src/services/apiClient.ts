@@ -17,6 +17,7 @@ interface ApiOptions {
   body?: unknown;
   signal?: AbortSignal;
   requireAuth?: boolean;
+  timeoutMs?: number;
 }
 
 async function readResponse<T>(response: Response): Promise<T> {
@@ -37,7 +38,7 @@ async function readResponse<T>(response: Response): Promise<T> {
 
 export async function apiRequest<T>(path: string, options: ApiOptions = {}): Promise<T> {
   const { method = 'GET', body, requireAuth = true } = options;
-  const timeout = AbortSignal.timeout(15000);
+  const timeout = AbortSignal.timeout(options.timeoutMs ?? 15000);
   const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
   const headers: Record<string, string> = { Accept: 'application/json' };
   try {

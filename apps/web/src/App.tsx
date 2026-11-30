@@ -1,3 +1,4 @@
+import { StudyChat } from './pages/StudyChat';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { DataProvider } from './contexts/DataContext';
 import { AuthProvider } from './contexts/AuthContext';
@@ -53,6 +54,7 @@ export function App() {
                 <Route path="resenhas" element={<MyReviews />} />
                 <Route path="redacoes" element={<EssaysPage />} />
                 <Route path="redacoes/:essayId" element={<EssayEditorPage />} />
+                <Route path="assistente" element={<StudyChat />} />
                 <Route path="talk-back" element={<StudentTalkBack />} />
               </Route>
 
@@ -63,6 +65,7 @@ export function App() {
                 <Route path="redacoes/:essayId" element={<EssayGradingPage />} />
                 <Route path="alunos" element={<StudentsList />} />
                 <Route path="acervo" element={<CatalogManager />} />
+                <Route path="assistente" element={<StudyChat />} />
                 <Route path="talk-back" element={<TeacherTalkBack />} />
                 <Route path="perfil" element={<TeacherProfile />} />
               </Route>
