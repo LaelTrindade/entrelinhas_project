@@ -23,7 +23,7 @@ Login e cadastro rotacionam o token CSRF. Com “Lembrar de mim”, a sessão du
 
 ## Desenvolvimento e testes
 
-`npm run db:migrate` aplica a migração de perfis e turmas sem apagar o banco. `npm run seed:demo` cria apenas em modo de desenvolvimento as contas documentadas no README. Reexecutar não redefine senhas ou substitui contas existentes.
+`npm run db:migrate` aplica a migração de perfis e turmas sem apagar o banco. Para PostgreSQL, prepare primeiro o schema com `npm run db:prepare`; veja [o guia Supabase](supabase.md). `npm run seed:demo` cria as contas documentadas no README apenas em modo de desenvolvimento e em bancos locais. Reexecutar não redefine senhas ou substitui contas existentes.
 
 Os testes Django verificam senhas protegidas, dados inválidos, CSRF real, cookies, revogação e isolamento entre alunos/professores/turmas. Playwright inicia uma API e um frontend exclusivos nas portas 8001/5174 com SQLite temporário. O teste `npm run test:restart` usa outro banco temporário e a porta 8002, reinicia a API e verifica a mesma sessão e um novo login. Nenhum desses testes deve usar o banco de desenvolvimento ou um banco remoto.
 

@@ -8,10 +8,12 @@ Execute a partir da raiz do monorepo, após instalar as dependências com `uv sy
 uv run --frozen --package entrelinhas-api python apps/api/manage.py check
 uv run --frozen --package entrelinhas-api python apps/api/manage.py migrate
 uv run --frozen --package entrelinhas-api python apps/api/manage.py runserver 127.0.0.1:8000
-uv run --frozen --package entrelinhas-api python apps/api/manage.py test core accounts
+npm run test:api
 ```
 
-Para usar `/admin/`, crie uma conta administrativa com `uv run --frozen --package entrelinhas-api python apps/api/manage.py createsuperuser`. As migrações criam as tabelas internas do Django no SQLite local `apps/api/db.sqlite3`; também criam os perfis, turmas e vínculos do app `accounts`. Acervo, leituras e redações ainda não têm modelos no servidor.
+Para usar `/admin/`, crie uma conta administrativa com `npm run createsuperuser`. As migrations criam as tabelas internas do Django e os perfis, turmas e vínculos do app `accounts`. Sem `DATABASE_URL`, o banco é o SQLite local `apps/api/db.sqlite3`; com uma URL PostgreSQL, o Django usa o schema privado `entrelinhas`. Acervo, leituras e redações ainda não têm modelos no servidor.
+
+Para conectar o Supabase, siga [o guia de configuração](../../docs/supabase.md): `npm run db:configure` salva as credenciais localmente com entrada oculta, `npm run db:prepare` prepara o schema, `npm run db:migrate` aplica as migrations e `npm run db:check` verifica a conexão. Os testes npm usam bancos temporários e não acessam o Supabase configurado no `.env`.
 
 O arquivo `apps/api/.env` é opcional. Copie `.env.example` para `.env` caso queira personalizar as configurações. Variáveis já definidas no ambiente têm precedência sobre o arquivo. A chave de exemplo é exclusiva de desenvolvimento: com `DJANGO_DEBUG=false`, é obrigatório fornecer uma chave privada e aleatória de pelo menos 50 caracteres e listar os hosts permitidos.
 

@@ -42,3 +42,50 @@ jobs:
           path: apps/web/test-results/
           if-no-files-found: ignore
           retention-days: 7
+
+  postgres:
+    name: API com PostgreSQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: entrelinhas_ci
+          POSTGRES_PASSWORD: entrelinhas_ci
+          POSTGRES_DB: entrelinhas_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U entrelinhas_ci -d entrelinhas_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://entrelinhas_ci:entrelinhas_ci@127.0.0.1:5432/entrelinhas_test?sslmode=disable
+      DJANGO_DB_SCHEMA: entrelinhas
+      DJANGO_DEBUG: 'true'
+      DJANGO_SECRET_KEY: django-insecure-entrelinhas-chave-exclusiva-dos-testes
+    steps:
+      - name: Obter código
+        uses: actions/checkout@v4
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+      - name: Instalar uv
+        run: python -m pip install uv==0.12.13
+      - name: Instalar dependências Python
+        run: npm run setup:api
+      - name: Preparar schema privado
+        run: npm run db:prepare
+      - name: Aplicar migrations no PostgreSQL
+        run: npm run db:migrate
+      - name: Verificar conexão e migrations
+        run: npm run db:check
+      - name: Testar API no PostgreSQL descartável
+        run: npm run test:api:postgres
