@@ -24,8 +24,11 @@ async function readResponse<T>(response: Response): Promise<T> {
   if (response.status === 204) return undefined as T;
   const payload = await response.json().catch(() => null);
   if (!response.ok) {
+    const fallback = [502, 503, 504].includes(response.status)
+      ? 'O serviço está temporariamente indisponível. Tente novamente em instantes.'
+      : 'Não foi possível concluir a solicitação. Tente novamente.';
     throw new ApiError(
-      typeof payload?.error === 'string' ? payload.error : 'Não foi possível concluir a solicitação. Tente novamente.',
+      typeof payload?.error === 'string' ? payload.error : fallback,
       response.status,
       payload?.fields,
     );

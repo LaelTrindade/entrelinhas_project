@@ -94,12 +94,21 @@ def read_database(env: Mapping[str, str], base_dir: Path) -> tuple[dict[str, Any
             "Conexões remotas exigem sslmode=require, verify-ca ou verify-full. "
             "sslmode=disable é permitido apenas em loopback."
         )
+    try:
+        pool_size = int(env.get("DJANGO_DB_POOL_MAX_SIZE", "4"))
+        if not 1 <= pool_size <= 50:
+            raise ValueError
+    except ValueError:
+        raise ImproperlyConfigured(
+            "DJANGO_DB_POOL_MAX_SIZE deve ser um inteiro entre 1 e 50."
+        ) from None
     options: dict[str, Any] = {
         "sslmode": sslmode,
         "connect_timeout": 10,
         "options": f"-c search_path={schema}",
         "application_name": "entrelinhas-api",
         "prepare_threshold": None,
+        "pool": {"min_size": 0, "max_size": pool_size, "timeout": 5, "max_idle": 30},
     }
     if values.get("sslrootcert"):
         options["sslrootcert"] = values["sslrootcert"]
@@ -110,7 +119,8 @@ def read_database(env: Mapping[str, str], base_dir: Path) -> tuple[dict[str, Any
         "PASSWORD": values.get("password", ""),
         "HOST": host,
         "PORT": port,
-        "CONN_MAX_AGE": 60,
+        # Devolve a conexão ao pool ao terminar cada requisição, inclusive com HTTP keep-alive.
+        "CONN_MAX_AGE": 0,
         "CONN_HEALTH_CHECKS": True,
         "DISABLE_SERVER_SIDE_CURSORS": True,
         "OPTIONS": options,

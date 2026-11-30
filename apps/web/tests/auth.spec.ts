@@ -169,3 +169,19 @@ test('falha no logout mantém a sessão visível até o servidor confirmar a sa�
   await page.unroute('**/api/auth/logout');
   await logout(page);
 });
+
+for (const status of [502, 503]) {
+  test(`indisponibilidade HTTP ${status} preserva a sessão e permite recuperar o acesso`, async ({ page }) => {
+    await demoLogin(page);
+    await page.route('**/api/auth/me', route => route.fulfill({
+      status, contentType: 'text/plain', body: 'Serviço indisponível',
+    }));
+    await page.reload();
+    await expect(page.getByRole('alert')).toHaveText('O serviço está temporariamente indisponível. Tente novamente em instantes.');
+    await expect(page.getByRole('button', { name: 'Entrar', exact: true })).toHaveCount(0);
+    await page.unroute('**/api/auth/me');
+    await page.getByRole('button', { name: 'Tentar novamente', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Sair da conta', exact: true })).toBeVisible();
+    expect((await page.request.get('/api/auth/me')).status()).toBe(200);
+  });
+}
