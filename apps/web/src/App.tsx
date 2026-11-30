@@ -4,6 +4,7 @@ import { AuthProvider } from './contexts/AuthContext';
 import { useAuth } from './contexts/authState';
 import { ProtectedRoute } from './components/shared/ProtectedRoute';
 import { AccessibilityTools } from './components/shared/AccessibilityTools';
+import { ChatBotWidget } from './components/ChatBotWidget';
 import { LoginPage } from './pages/auth/LoginPage';
 import { RegisterPage } from './pages/auth/RegisterPage';
 import { StudentDashboard } from './pages/student/StudentDashboard';
@@ -69,6 +70,7 @@ export function App() {
             </Routes>
           </div>
           <AccessibilityTools />
+          <ChatBotWidget />
         </BrowserRouter>
       </AuthProvider>
     </DataProvider>
