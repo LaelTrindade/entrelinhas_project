@@ -52,7 +52,7 @@ Com `DATABASE_URL` ausente ou vazia, o projeto usa `apps/api/db.sqlite3`; `DJANG
 
 Após as migrations, crie as contas pelo cadastro e use `npm run createsuperuser` para criar o administrador e organizar os vínculos de turma. O comando `seed:demo` é exclusivo de bancos locais e é recusado para bancos remotos, mesmo com `DEBUG=true`.
 
-As migrations incluem contas, turmas, sessões, acervo, leituras, resenhas, redações, análises demonstrativas, avaliações, comunicação e notificações. O cadastro de dados iniciais no banco remoto deve ser feito pelas interfaces da aplicação ou pelo administrador; contas de demonstração ficam restritas ao desenvolvimento local.
+As migrations incluem contas, turmas, sessões, acervo, leituras, resenhas, redações, análises de texto, avaliações, comunicação e notificações. O cadastro de dados iniciais no banco remoto deve ser feito pelas interfaces da aplicação ou pelo administrador; contas de demonstração ficam restritas ao desenvolvimento local.
 
 ## Testes
 
@@ -65,3 +65,7 @@ O GitHub Actions também inicia um PostgreSQL 17 descartável. Nesse serviço, p
 - [Conexões PostgreSQL e Session pooler no Supabase](https://supabase.com/docs/guides/database/connecting-to-postgres)
 - [Schemas e controles de acesso da Data API](https://supabase.com/docs/guides/api/securing-your-api)
 - [PostgreSQL no Django 5.2](https://docs.djangoproject.com/en/5.2/ref/databases/#postgresql-notes)
+
+## Inteligência artificial
+
+A chave Gemini fica nos Secrets da Edge Function; não nas tabelas PostgreSQL. Veja [configuração, permissões e testes da IA](inteligencia-artificial.md).

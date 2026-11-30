@@ -1,0 +1,15 @@
+{
+  "criteria": {
+    "orthography": 84,
+    "grammar": 82,
+    "cohesion": 80,
+    "coherence": 86,
+    "structure": 74,
+    "argumentation": 78,
+    "clarity": 88
+  },
+  "strengths": ["O texto apresenta a importância da leitura com clareza."],
+  "improvements": ["Desenvolva um exemplo concreto para sustentar a ideia principal."],
+  "suggestions": ["Separe a conclusão em um novo parágrafo."],
+  "generalNotes": "Resposta simulada exclusivamente para testes automatizados."
+}

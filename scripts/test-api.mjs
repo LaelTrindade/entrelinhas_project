@@ -34,7 +34,7 @@ const directory = mkdtempSync(join(tmpdir(), 'entrelinhas-api-tests-'));
 const env = {
   ...process.env,
   DATABASE_URL: databaseUrl,
-  DJANGO_SETTINGS_MODULE: 'config.settings',
+  DJANGO_SETTINGS_MODULE: 'config.testing',
   DJANGO_DEBUG: 'true',
   DJANGO_SECRET_KEY: 'django-insecure-entrelinhas-chave-exclusiva-dos-testes',
   DJANGO_ALLOWED_HOSTS: 'localhost,127.0.0.1,[::1]',

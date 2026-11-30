@@ -1,3 +1,4 @@
+import { startGeminiStub } from './gemini-stub.mjs';
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -6,17 +7,19 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const directory = mkdtempSync(join(tmpdir(), 'entrelinhas-e2e-'));
+const gemini = await startGeminiStub();
 const env = {
+  GEMINI_TEST_BASE_URL: gemini.baseUrl,
   ...process.env,
   DATABASE_URL: '',
-  DJANGO_SETTINGS_MODULE: 'config.settings',
+  DJANGO_SETTINGS_MODULE: 'config.testing',
   DJANGO_DEBUG: 'true',
   DJANGO_SECRET_KEY: 'django-insecure-entrelinhas-chave-exclusiva-dos-testes',
   DJANGO_ALLOWED_HOSTS: '127.0.0.1,localhost',
   DJANGO_DB_PATH: join(directory, 'database.sqlite3'),
 };
 const args = ['run', '--frozen', '--package', 'entrelinhas-api', 'python', 'apps/api/manage.py'];
-const cleanup = () => rmSync(directory, { recursive: true, force: true });
+const cleanup = () => { gemini.close(); rmSync(directory, { recursive: true, force: true }); };
 
 for (const command of ['migrate', 'seed_demo']) {
   const result = spawnSync('uv', [...args, command], { cwd: root, env, stdio: 'inherit' });

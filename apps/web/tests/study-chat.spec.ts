@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { demoLogin, mutateApi } from './helpers/auth';
+import { demoLogin, mutateApi, registerStudent, uniqueEmail } from './helpers/auth';
 
 test('professor não vê o assistente e não acessa suas rotas ou API', async ({ page }) => {
   await demoLogin(page, true);
@@ -29,4 +29,22 @@ test('aluno mantém acesso ao assistente e ao próprio histórico', async ({ pag
   await expect(page.getByRole('heading', { name: 'Assistente de estudos', exact: true })).toBeVisible();
   await expect(page.getByLabel('Sua pergunta', { exact: true })).toBeEnabled();
   expect((await page.request.get('/api/chat')).status()).toBe(200);
+});
+
+test('conversa passa pela API, persiste e preserva pergunta se o provedor falhar', async ({ page }) => {
+  await registerStudent(page, uniqueEmail('chat'));
+  await page.goto('/aluno/assistente');
+  await page.getByLabel('Sua pergunta', { exact: true }).fill('Para que serve um parágrafo?');
+  await page.getByRole('button', { name: 'Enviar pergunta', exact: true }).click();
+  await expect(page.getByRole('article')).toContainText('Um parágrafo organiza frases');
+  await page.reload();
+  await expect(page.getByRole('article')).toContainText('Para que serve um parágrafo?');
+  await page.route('**/api/chat', route => route.request().method() === 'POST'
+    ? route.fulfill({ status: 429, json: { error: 'O limite de uso da IA foi atingido. Tente novamente mais tarde.' } })
+    : route.continue());
+  await page.getByLabel('Sua pergunta', { exact: true }).fill('Como revisar meu texto?');
+  await page.getByRole('button', { name: 'Enviar pergunta', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('limite de uso');
+  await expect(page.getByLabel('Sua pergunta', { exact: true })).toHaveValue('Como revisar meu texto?');
+  expect((await (await page.request.get('/api/chat')).json()).turns).toHaveLength(1);
 });

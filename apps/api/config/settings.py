@@ -94,3 +94,10 @@ SESSION_COOKIE_SAMESITE = "Lax"
 SESSION_COOKIE_AGE = 60 * 60 * 24 * 14
 CSRF_COOKIE_SAMESITE = "Lax"
 CSRF_FAILURE_VIEW = "accounts.http.csrf_failure"
+
+# A chave Gemini existe somente nos Secrets da Edge Function no Supabase.
+CHAT_BACKEND_TOKEN = os.environ.get("CHAT_BACKEND_TOKEN", "").strip()
+AI_GATEWAY_URL = os.environ.get(
+    "AI_GATEWAY_URL",
+    "https://fvvmccpcgwwdqferxnfo.supabase.co/functions/v1/entrelinhas-chat",
+).strip()

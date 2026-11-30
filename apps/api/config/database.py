@@ -42,6 +42,8 @@ def read_database(env: Mapping[str, str], base_dir: Path) -> tuple[dict[str, Any
         return {
             "ENGINE": "django.db.backends.sqlite3",
             "NAME": env.get("DJANGO_DB_PATH") or str(base_dir / "db.sqlite3"),
+            # Reserva a escrita no início da transação, evitando disputa ao salvar.
+            "OPTIONS": {"transaction_mode": "IMMEDIATE"},
         }, None
 
     if not url.startswith(("postgres://", "postgresql://")):

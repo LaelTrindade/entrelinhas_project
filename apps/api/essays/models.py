@@ -7,7 +7,7 @@ from django.db import models
 class Essay(models.Model):
     class Status(models.TextChoices):
         DRAFT = "draft", "Rascunho"
-        ANALYZED = "ai_analyzed", "Análise demonstrativa"
+        ANALYZED = "ai_analyzed", "Análise orientativa"
         PENDING = "pending_review", "Aguardando avaliação"
         EVALUATED = "evaluated", "Avaliada"
 

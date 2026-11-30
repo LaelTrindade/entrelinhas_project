@@ -3,8 +3,11 @@ from decimal import Decimal
 from unittest.mock import patch
 from uuid import UUID
 
+from accounts.http import ApiError
 from accounts.models import ClassGroup, ClassMembership
 from accounts.tests import account
+from django.conf import settings
+from django.core.cache import cache
 from django.db import IntegrityError, transaction
 from django.test import Client, TestCase
 from notifications.models import Notification
@@ -25,6 +28,9 @@ FEEDBACK = {
     "improvements": ["Ampliar os exemplos"],
     "recommendations": "Leia outros autores da biblioteca.",
 }
+ANALYSIS = json.loads(
+    (settings.BASE_DIR.parents[1] / "scripts/fixtures/gemini-analysis.json").read_text()
+)
 
 
 class EssayApiTests(TestCase):
@@ -44,6 +50,12 @@ class EssayApiTests(TestCase):
             ClassMembership.objects.create(profile=person, class_group=cls.other_group)
 
     def setUp(self):
+        cache.clear()
+        self.gemini_patch = patch(
+            "essays.analysis.generate_text", return_value=json.dumps(ANALYSIS)
+        )
+        self.gemini = self.gemini_patch.start()
+        self.addCleanup(self.gemini_patch.stop)
         self.client = self.browser(self.student)
 
     def browser(self, profile=None):
@@ -200,7 +212,7 @@ class EssayApiTests(TestCase):
         self.assertEqual(analyzed["status"], "ai_analyzed")
         analysis = analyzed["aiAnalysis"]
         self.assertEqual(len(analysis["criteria"]), 7)
-        self.assertIn("demonstrativa", analysis["generalNotes"])
+        self.assertEqual(analysis["provider"], "gemini")
         self.assertEqual(Essay.objects.get(pk=essay["id"]).ai_analysis, analysis)
         changed = self.request_json(
             "patch",
@@ -380,3 +392,55 @@ class EssayApiTests(TestCase):
             TeacherEvaluation.objects.create(
                 essay_id=essay["id"], teacher=self.teacher, grade=101, general_comments="Texto"
             )
+
+    def test_falha_da_ia_preserva_rascunho_e_permite_repetir(self):
+        essay = self.draft()
+        for code in (429, 502, 503, 504):
+            cache.clear()
+            self.gemini.side_effect = ApiError("Falha temporária da IA.", status=code)
+            response = self.request_json("post", f"/api/essays/{essay['id']}/analyze")
+            self.assertEqual(response.status_code, code)
+            saved = Essay.objects.get(pk=essay["id"])
+            self.assertEqual(saved.content, TEXT)
+            self.assertEqual(saved.status, Essay.Status.DRAFT)
+            self.assertIsNone(saved.ai_analysis)
+        self.gemini.side_effect = None
+        cache.clear()
+        response = self.request_json("post", f"/api/essays/{essay['id']}/analyze")
+        self.assertEqual(response.status_code, 200)
+
+    def test_analise_existente_do_mesmo_texto_nao_consume_nova_chamada(self):
+        essay = self.draft()
+        first = self.request_json("post", f"/api/essays/{essay['id']}/analyze")
+        second = self.request_json("post", f"/api/essays/{essay['id']}/analyze")
+        self.assertEqual(first.json(), second.json())
+        self.gemini.assert_called_once()
+
+    def test_mudanca_durante_analise_descarta_resultado_obsoleto(self):
+        essay = self.draft()
+
+        def changed(*args, **kwargs):
+            saved = Essay.objects.get(pk=essay["id"])
+            saved.content = TEXT + " Novas ideias foram acrescentadas."
+            saved.save()
+            return json.dumps(ANALYSIS)
+
+        self.gemini.side_effect = changed
+        response = self.request_json("post", f"/api/essays/{essay['id']}/analyze")
+        self.assertEqual(response.status_code, 409)
+        saved = Essay.objects.get(pk=essay["id"])
+        self.assertIn("Novas ideias", saved.content)
+        self.assertIsNone(saved.ai_analysis)
+
+    def test_json_de_analise_invalido_nao_e_persistido(self):
+        essay = self.draft()
+        for payload in (
+            {},
+            {**ANALYSIS, "criteria": {"clarity": 200}},
+            {**ANALYSIS, "strengths": "inválido"},
+        ):
+            cache.clear()
+            self.gemini.return_value = json.dumps(payload)
+            response = self.request_json("post", f"/api/essays/{essay['id']}/analyze")
+            self.assertEqual(response.status_code, 502)
+            self.assertIsNone(Essay.objects.get(pk=essay["id"]).ai_analysis)

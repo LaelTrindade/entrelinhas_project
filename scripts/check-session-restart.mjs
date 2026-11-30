@@ -1,3 +1,4 @@
+import { startGeminiStub } from './gemini-stub.mjs';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -9,10 +10,12 @@ import { setTimeout as delay } from 'node:timers/promises';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const directory = mkdtempSync(join(tmpdir(), 'entrelinhas-restart-'));
 const base = 'http://127.0.0.1:8002';
+const gemini = await startGeminiStub();
 const env = {
+  GEMINI_TEST_BASE_URL: gemini.baseUrl,
   ...process.env,
   DATABASE_URL: '',
-  DJANGO_SETTINGS_MODULE: 'config.settings',
+  DJANGO_SETTINGS_MODULE: 'config.testing',
   DJANGO_DEBUG: 'true',
   DJANGO_SECRET_KEY: 'django-insecure-entrelinhas-chave-exclusiva-dos-testes',
   DJANGO_DB_PATH: join(directory, 'database.sqlite3'),
@@ -118,5 +121,6 @@ try {
   process.stdout.write('Contas, sessões, leituras, resenhas, redações, análises, avaliações, mensagens e notificações preservadas após reiniciar a API.\n');
 } finally {
   await stop();
+  await gemini.close();
   rmSync(directory, { recursive: true, force: true });
 }

@@ -94,3 +94,15 @@ class StudyChatAccessTests(TestCase):
             )
             self.assertEqual(response.status_code, 403)
             generate_reply.assert_not_called()
+
+    def test_historico_enviado_ao_provedor_respeita_orcamento_de_tamanho(self):
+        from django.core.cache import cache
+
+        cache.clear()
+        ChatTurn.objects.create(profile=self.student, question="Texto antigo", answer="á" * 60_000)
+        with patch("core.chat.generate_reply", return_value="Organize suas ideias.") as generate:
+            response = self.ask(self.browser(self.student))
+        self.assertEqual(response.status_code, 201)
+        contents = generate.call_args.args[0]
+        self.assertEqual(len(contents), 1)
+        self.assertEqual(contents[0]["role"], "user")

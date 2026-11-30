@@ -76,3 +76,28 @@ test('dados antigos do navegador não substituem registros da API', async ({ pag
   expect((await (await page.request.get('/api/essays')).json()).essays).toEqual([]);
   expect(await page.evaluate(() => localStorage.getItem('entrelinhas_essays_v1'))).toContain('essay-falso');
 });
+
+test('falha da IA mantém um único rascunho e permite analisar depois', async ({ page }) => {
+  await registerStudent(page, uniqueEmail('ia'));
+  await page.goto('/aluno/redacoes/nova');
+  const content = 'A leitura transforma nossa vida porque nos permite conhecer ideias e histórias. Além disso, a escola ajuda os alunos a conversar sobre problemas da comunidade e encontrar soluções juntos.';
+  await page.getByLabel('Título da redação', { exact: true }).fill('A leitura na comunidade');
+  await page.getByLabel('Texto da redação', { exact: true }).fill(content);
+  await page.route('**/api/essays/*/analyze', route => route.fulfill({
+    status: 503, json: { error: 'A IA está temporariamente indisponível. Tente novamente.' },
+  }));
+  await page.getByRole('button', { name: 'Analisar com IA', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('temporariamente indisponível');
+  await expect(page.getByLabel('Texto da redação', { exact: true })).toHaveValue(content);
+  let essays = (await (await page.request.get('/api/essays')).json()).essays;
+  expect(essays).toHaveLength(1);
+  expect(essays[0].status).toBe('draft');
+  await page.unroute('**/api/essays/*/analyze');
+  await page.getByRole('button', { name: 'Analisar com IA', exact: true }).click();
+  await expect(page.getByText('Análise assistida por IA:', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Análise assistida por IA:', { exact: true })).toBeVisible();
+  essays = (await (await page.request.get('/api/essays')).json()).essays;
+  expect(essays).toHaveLength(1);
+  expect(essays[0].aiAnalysis.provider).toBe('gemini');
+});

@@ -25,7 +25,7 @@
     "db:migrate": "uv run --frozen --package entrelinhas-api python apps/api/manage.py migrate",
     "db:makemigrations": "uv run --frozen --package entrelinhas-api python apps/api/manage.py makemigrations",
     "createsuperuser": "uv run --frozen --package entrelinhas-api python apps/api/manage.py createsuperuser",
-    "test": "npm run test:api && npm run test:restart && npm run test:e2e",
+    "test": "npm run test:ai && npm run test:api && npm run test:restart && npm run test:e2e",
     "test:api": "node scripts/test-api.mjs",
     "test:e2e": "npm run test:e2e --workspace=@entrelinhas/web",
     "preview": "npm run preview --workspace=@entrelinhas/web",
@@ -35,7 +35,10 @@
     "db:configure": "uv run --frozen --package entrelinhas-api python apps/api/configure_supabase.py",
     "db:prepare": "uv run --frozen --package entrelinhas-api python apps/api/manage.py prepare_database",
     "db:check": "uv run --frozen --package entrelinhas-api python apps/api/manage.py check_database",
-    "test:api:postgres": "node scripts/test-api.mjs --postgres"
+    "test:api:postgres": "node scripts/test-api.mjs --postgres",
+    "ai:check": "uv run --frozen --package entrelinhas-api python apps/api/manage.py check_ai",
+    "test:ai": "node --test scripts/test-ai-gateway.mjs",
+    "ai:configure": "uv run --frozen --package entrelinhas-api python apps/api/configure_ai.py"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

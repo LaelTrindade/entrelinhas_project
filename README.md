@@ -36,7 +36,7 @@ A plataforma integra **leitura, escrita e mediação docente** em um único ambi
 * **Acervo de Livros:** Catálogo filtrável por título, autor, categoria e gênero literário, com modal de sinopse e licença de domínio público.
 * **Minha Biblioteca:** Organização em abas (*Quero ler*, *Em andamento*, *Concluídos*) com controle de porcentagem de leitura e transição automática para concluído ao atingir 100%.
 * **Minhas Resenhas:** Registro de leitura, visível ao aluno e aos professores de suas turmas ativas, para avaliar obras concluídas (nota de 1 a 5 estrelas, opinião, parte favorita e recomendação).
-* **Minhas Redações & Editor:** Contador em tempo real de palavras e caracteres, salvamento de rascunho, **Análise Demonstrativa por IA** (avaliando *Ortografia, Gramática, Coesão, Coerência, Estrutura, Argumentação e Clareza*), bloqueio automático de edição após o envio e visualização detalhada da nota e feedback do professor.
+* **Minhas Redações & Editor:** Contador em tempo real de palavras e caracteres, salvamento de rascunho, **Análise orientativa com Gemini** (avaliando *Ortografia, Gramática, Coesão, Coerência, Estrutura, Argumentação e Clareza*), bloqueio automático de edição após o envio e visualização detalhada da nota e feedback do professor.
 * **Assistente de estudos:** Conversa de apoio à leitura e à escrita, exclusiva para alunos, com histórico individual. O acesso é restrito pelo menu, pelas rotas e pela API Django; as respostas dependem da configuração do serviço Gemini no backend.
 * **Talk Back:** Mural persistente por turma para acompanhar comunicados docentes e enviar dúvidas privadas aos professores, com respostas e notificações.
 
@@ -106,11 +106,15 @@ npm run dev
 * API Django: **http://127.0.0.1:8000/api/health**.
 * Proxy de desenvolvimento: **http://127.0.0.1:5173/api/health** encaminha para o Django.
 
-O endpoint de saúde indica que a aplicação responde; não verifica o banco de dados. Cadastro, autenticação, perfis, acervo, biblioteca, resenhas, redações, avaliações, mensagens e notificações usam a API e o banco. A análise textual continua demonstrativa, baseada em regras executadas no servidor, sem serviço externo de IA.
+O endpoint de saúde indica que a aplicação responde; não verifica o banco de dados. Cadastro, autenticação, perfis, acervo, biblioteca, resenhas, redações, avaliações, mensagens e notificações usam a API e o banco. A análise textual e o assistente usam Gemini por uma Edge Function do Supabase, com autenticação pelo Django. Veja [a configuração de IA](docs/inteligencia-artificial.md).
 
 ### Usar o Supabase
 
 Siga [o guia PostgreSQL/Supabase](docs/supabase.md). Execute `npm run db:configure` para informar a URI e a senha com entrada oculta. Depois, use `npm run db:prepare`, `npm run db:migrate` e `npm run db:check`. As tabelas Django ficam no schema privado `entrelinhas`; o frontend continua acessando a API Django. O SQLite anterior é preservado e seus registros não são transferidos automaticamente.
+
+### Ativar a IA
+
+Siga [o guia de IA](docs/inteligencia-artificial.md). A chave Gemini fica nos Secrets do Supabase; cada API Django usa um token privado para chamar a função. Execute `npm run ai:configure`, `npm run ai:check` e reinicie a API.
 
 ### Comandos na raiz
 
@@ -195,8 +199,8 @@ Este repositório entrega o **frontend em formato de MVP interativo e uma base D
    * Configurar hospedagem, HTTPS, servidor WSGI/ASGI e arquivos estáticos. Ativar a conexão Supabase com a credencial do responsável e aplicar as migrations, conforme [o guia do banco](docs/supabase.md).
 2. **Autenticação e Segurança:**
    * Implementar recuperação de senha por e-mail antes de disponibilizá-la na interface.
-3. **Integração com IA Generativa:**
-   * Substituir o diagnóstico por regras de **`apps/api/essays/analysis.py`** por um serviço de análise real no backend, mantendo o contrato de `AIAnalysis`. A análise atual é explicitamente demonstrativa.
+3. **Operação da IA:**
+   * Manter os Secrets da função no Supabase, acompanhar as cotas do projeto Gemini e validar a qualidade das orientações com professores. Para múltiplas réplicas, adotar cache compartilhado para os limites de uso.
 4. **QA e Testes com Usuários Reais:**
    * Realizar testes de usabilidade com alunos e professores da EJA para validar a clareza dos textos, o conforto visual e o fluxo de envio e correção de redações em dispositivos móveis e computadores.
 
@@ -215,7 +219,7 @@ O Playwright inicia React e Django automaticamente. A validação completa tamb�
 
 1. Pedir ao aluno para entrar, ajustar o tamanho do texto e experimentar contraste e leitura em voz alta. Observar se encontra os controles e consegue voltar ao padrão.
 2. Pedir para encontrar um livro, iniciar a leitura, atualizar o progresso e registrar uma resenha. Observar termos ou botões que geram dúvidas.
-3. Pedir para criar uma redação, salvar, revisar a análise demonstrativa e enviar ao professor. Confirmar se entende quando o texto deixa de ser editável.
+3. Pedir para criar uma redação, salvar, revisar a análise orientativa e enviar ao professor. Confirmar se entende quando o texto deixa de ser editável.
 4. Pedir ao professor para localizar a redação e enviar nota e orientações; depois, pedir ao aluno para encontrar o retorno.
 5. Repetir os passos relevantes em celular e computador; registrar tarefas concluídas, pontos de dificuldade, necessidade de ajuda e comentários sobre legibilidade.
 
