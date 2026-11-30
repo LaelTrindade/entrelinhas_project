@@ -1,0 +1,44 @@
+name: Validação do monorepo
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validar:
+    name: Qualidade, build e testes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Obter código
+        uses: actions/checkout@v4
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+      - name: Instalar uv
+        run: python -m pip install uv==0.12.13
+      - name: Instalar dependências JavaScript
+        run: npm ci
+      - name: Instalar dependências Python
+        run: npm run setup:api
+      - name: Instalar Chromium
+        run: npm exec --workspace=@entrelinhas/web -- playwright install --with-deps chromium
+      - name: Validar aplicações
+        run: npm run check
+      - name: Guardar evidências de falhas
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultados-dos-testes
+          path: apps/web/test-results/
+          if-no-files-found: ignore
+          retention-days: 7

@@ -147,3 +147,10 @@ test('leitura em voz alta percorre texto e para ao navegar', async ({ page }) =>
   await expect(page.locator('#accessibility-panel')).toHaveCount(0);
   expect(await page.evaluate(() => (window as unknown as { speechTest: { cancellations: number } }).speechTest.cancellations)).toBeGreaterThan(before);
 });
+
+
+test('frontend alcança a API Django pelo proxy local', async ({ request }) => {
+  const response = await request.get('/api/health');
+  expect(response.status()).toBe(200);
+  expect(await response.json()).toEqual({ status: 'ok', service: 'entrelinhas-api' });
+});

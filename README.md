@@ -61,6 +61,10 @@ A plataforma integra **leitura, escrita e mediação docente** em um único ambi
 
 | Camada | Tecnologia | Papel no Projeto |
 | :--- | :--- | :--- |
+| **Monorepo** | **npm workspaces + uv workspace** | Frontend e backend no mesmo repositório, com dependências e lockfiles próprios de cada ecossistema. |
+| **Backend** | **Python 3.12 + Django 5.2** | Base da API principal, configuração por ambiente e endpoint de saúde. |
+| **Banco local** | **SQLite** | Banco de desenvolvimento do Django; a modelagem de negócio ainda será implementada. |
+| **Qualidade** | **ESLint, Ruff, Django TestCase e Playwright** | Verificações de código, testes da API e fluxos no navegador. |
 | **Core & Tipagem** | **React 19 + TypeScript** | Construção de interfaces reativas com segurança de tipos estáticos em todos os modelos de dados. |
 | **Build & Dev Server** | **Vite** | Empacotamento rápido e servidor de desenvolvimento com *Hot Module Replacement* (HMR). |
 | **Estilização** | **Tailwind CSS** | Estilização utilitária responsiva com tokens de cores customizados para a identidade do Entrelinhas. |
@@ -73,21 +77,51 @@ A plataforma integra **leitura, escrita e mediação docente** em um único ambi
 ## 5. Como Executar o Projeto Localmente
 
 ### Pré-requisitos
-* **Node.js** (v22.13+ na linha 22 LTS, ou v24+) e **npm** instalados.
+* **Node.js 24** (versão indicada em `.nvmrc`) e **npm 10+**.
+* **Python 3.12** (versão indicada em `.python-version`).
+* **[uv](https://docs.astral.sh/uv/getting-started/installation/)** para instalar as dependências Python e criar o ambiente virtual.
 
 ### Passo a passo
+Execute na raiz do repositório:
+
 ```bash
-# 1. Instale as dependências do projeto
-npm install
+npm ci
+npm run setup:api
 
-# 2. Inicie o servidor de desenvolvimento
+# Opcional: personalize o ambiente local da API
+cp apps/api/.env.example apps/api/.env
+
+# Cria as tabelas internas do Django no SQLite local
+npm run db:migrate
+
+# Inicia frontend e backend juntos; Ctrl+C encerra ambos
 npm run dev
-
-# 3. (Opcional) Gere o build de produção para validar tipagem e bundle
-npm run build
 ```
 
-Acesse **`http://localhost:5173`** no navegador.
+* Frontend: **http://127.0.0.1:5173**.
+* API Django: **http://127.0.0.1:8000/api/health**.
+* Proxy de desenvolvimento: **http://127.0.0.1:5173/api/health** encaminha para o Django.
+
+O endpoint de saúde indica que a aplicação responde; não verifica o banco de dados. As telas ainda utilizam os dados demonstrativos do navegador. A estrutura está preparada para a migração gradual desses dados para a API.
+
+### Comandos na raiz
+
+| Comando | Finalidade |
+| --- | --- |
+| `npm run dev` | Inicia React e Django juntos |
+| `npm run dev:web` / `npm run dev:api` | Inicia uma aplicação separadamente |
+| `npm run build` | Valida TypeScript e gera o frontend em `apps/web/dist` |
+| `npm run check:api` | Executa as verificações de configuração do Django |
+| `npm run lint` | Executa ESLint e Ruff, incluindo formato Python |
+| `npm run format:api` | Formata os arquivos Python |
+| `npm run test:api` | Executa os testes Django |
+| `npm run test:e2e` | Testa fluxos web e comunicação com a API |
+| `npm run check` | Executa todas as verificações |
+| `npm run db:migrate` | Aplica migrações Django |
+| `npm run db:makemigrations` | Gera migrações após mudanças nos modelos |
+| `npm run createsuperuser` | Cria acesso ao Django Admin local |
+
+`npm` apenas centraliza os comandos; o backend é executado por Python/Django. `package-lock.json` fixa as dependências JavaScript e `uv.lock` fixa as dependências Python. Não crie lockfiles dentro de cada aplicação.
 
 ### Contas Demonstrativas
 * **Aluno:** `aluno@entrelinhas.com` | **Senha:** `123456`
@@ -100,57 +134,60 @@ Acesse **`http://localhost:5173`** no navegador.
 ## 6. Estrutura de Pastas
 
 ```text
-src/
-├── components/
-│   └── shared/          # ProtectedRoute (guarda de rotas) e TalkBackBoard (mural assíncrono)
-├── contexts/            # AuthContext (sessão/usuários) e DataContext (acervo, leituras, redações, notificações)
-├── data/                # seedData.ts (dados iniciais de demonstração)
-├── layouts/             # DashboardLayout.tsx (sidebar desktop, drawer mobile, sino de notificações)
-├── pages/
-│   ├── auth/            # LoginPage.tsx e RegisterPage.tsx
-│   ├── student/         # StudentDashboard, LibraryCatalog, MyBooks, MyReviews, EssaysPage, EssayEditorPage, StudentTalkBack
-│   └── teacher/         # TeacherDashboard, EssaysReviewList, EssayGradingPage, StudentsList, CatalogManager, TeacherProfile, TeacherTalkBack
-├── services/            # aiAnalyzerService.ts (motor local de análise preliminar de redações)
-├── types/               # index.ts (interfaces e contratos de dados da aplicação)
-└── utils/               # bookCover.ts (gerador de capas SVG dinâmicas)
+entrelinhas_project/
+├── apps/
+│   ├── web/                     # React + TypeScript + Vite
+│   │   ├── src/                 # Telas, contextos, componentes e dados demonstrativos
+│   │   ├── public/
+│   │   ├── tests/               # Playwright e teste do proxy para a API
+│   │   ├── package.json
+│   │   └── vite.config.ts
+│   └── api/                     # Python + Django
+│       ├── config/              # Settings, URLs, WSGI e ASGI
+│       ├── core/                # Saúde da API e testes
+│       ├── manage.py
+│       ├── pyproject.toml
+│       └── .env.example
+├── docs/arquitetura.md          # Responsabilidades e próximos passos
+├── .github/workflows/validacao.yml
+├── package.json                # Workspaces e comandos de desenvolvimento
+├── package-lock.json
+├── pyproject.toml              # Workspace Python e ferramentas de qualidade
+└── uv.lock
 ```
 
 ---
 
 ## 7. Passagem de Bastão (Handover para as Próximas Equipes)
 
-Este repositório entrega o **Frontend completo e funcional em formato de MVP interativo**. Toda a lógica de interface, fluxos de navegação e regras de negócio visuais já estão implementadas e validadas em build (`npm run build`), operando localmente no navegador sem dependência de servidor externo.
+Este repositório entrega o **frontend em formato de MVP interativo e uma base Django para evolução do backend**, organizados em monorepo. Toda a lógica de interface, fluxos de navegação e regras de negócio visuais já estão implementadas e validadas em build (`npm run build`), operando localmente no navegador sem dependência de servidor externo.
 
 ### O que já está pronto nesta entrega
 * Todas as 16 telas previstas para os perfis de **Aluno**, **Professor** e **Autenticação**.
 * Fluxo completo de ponta a ponta simulado via `AuthContext` e `DataContext` (criação/envio de redação, bloqueio pós-envio, correção docente, atualização de progresso de leitura, resenhas, CRUD de livros e notificações).
-* Contratos de dados rigorosamente tipados em TypeScript (`src/types/index.ts`).
+* Contratos de dados rigorosamente tipados em TypeScript (`apps/web/src/types/index.ts`).
 
 ### O que está pendente para as próximas equipes
 1. **Equipe de Backend & Banco de Dados:**
-   * Estruturar a API REST/GraphQL e a modelagem do banco utilizando as interfaces de **`src/types/index.ts`** (`User`, `Book`, `UserBook`, `BookReview`, `Essay`, `AIAnalysis`, `TeacherEvaluation`, `TalkBackPost`, `AppNotification`) como contrato de referência.
-   * Substituir a persistência local (`localStorage`) dentro de **`src/contexts/AuthContext.tsx`** e **`src/contexts/DataContext.tsx`** pelas chamadas reais à API — os componentes de página não precisam ser reescritos, pois consomem apenas os métodos expostos por esses dois contextos.
+   * Implementar os endpoints de negócio na base Django e a modelagem do banco utilizando as interfaces de **`apps/web/src/types/index.ts`** (`User`, `Book`, `UserBook`, `BookReview`, `Essay`, `AIAnalysis`, `TeacherEvaluation`, `TalkBackPost`, `AppNotification`) como contrato de referência.
+   * Substituir a persistência local (`localStorage`) dentro de **`apps/web/src/contexts/AuthContext.tsx`** e **`apps/web/src/contexts/DataContext.tsx`** pelas chamadas reais à API — os componentes de página não precisam ser reescritos, pois consomem apenas os métodos expostos por esses dois contextos.
 2. **Autenticação e Segurança:**
    * Implementar autenticação real no servidor (JWT ou cookies HTTP-only), hashing de senhas e middleware de autorização por perfil (`student` vs `teacher`).
 3. **Integração com IA Generativa (Backend / IA):**
-   * Substituir a função heurística local em **`src/services/aiAnalyzerService.ts`** (`analyzeEssayLocally`) por uma requisição assíncrona ao endpoint de IA do backend, mantendo o retorno compatível com a interface `AIAnalysis` (nota geral + 7 critérios + pontos positivos, melhorias e sugestões).
+   * Substituir a função heurística local em **`apps/web/src/services/aiAnalyzerService.ts`** (`analyzeEssayLocally`) por uma requisição assíncrona ao endpoint de IA do backend, mantendo o retorno compatível com a interface `AIAnalysis` (nota geral + 7 critérios + pontos positivos, melhorias e sugestões).
 4. **QA e Testes com Usuários Reais:**
    * Realizar testes de usabilidade com alunos e professores da EJA para validar a clareza dos textos, o conforto visual e o fluxo de envio e correção de redações em dispositivos móveis e computadores.
 
-## 8. Verificação do frontend
+## 8. Verificação do monorepo
 
 ```bash
-npm run build
-npm run lint
-
-# Instalação do navegador de testes (uma vez por ambiente)
-npx playwright install chromium
-npm run test:e2e
+npm exec --workspace=@entrelinhas/web -- playwright install chromium
+npm run check
 ```
 
 Os testes abrem o aplicativo em um navegador isolado e cobrem sessão temporária e persistente, cadastro, conclusão de leitura e resenha, envio/correção de redação com notificações, preferências de acessibilidade no celular e operação por teclado. O teste de voz simula a Web Speech API para verificar o texto enviado e o cancelamento; a qualidade da voz depende das vozes instaladas no dispositivo e precisa de conferência manual.
 
-O Playwright inicia o servidor local automaticamente. Para usar um Chromium já instalado, informe seu executável em `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`.
+O Playwright inicia React e Django automaticamente. A validação completa também está configurada no GitHub Actions para pushes e pull requests. Para usar um Chromium já instalado, informe seu executável em `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`.
 
 ### Roteiro para avaliação com usuários da EJA
 
