@@ -79,7 +79,6 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
     { to: '/professor/redacoes', label: 'Avaliar Redações', icon: FileCheck },
     { to: '/professor/alunos', label: 'Alunos', icon: Users },
     { to: '/professor/acervo', label: 'Gerenciar Acervo', icon: Library },
-    { to: '/professor/assistente', label: 'Assistente de estudos', icon: MessageSquare },
     { to: '/professor/talk-back', label: 'Talk Back', icon: MessageSquare },
     { to: '/professor/perfil', label: 'Meu Perfil', icon: UserCircle },
   ];
