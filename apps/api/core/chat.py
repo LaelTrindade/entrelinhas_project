@@ -59,4 +59,3 @@ def chat(request):
     answer = generate_reply(contents)
     turn = turns.create(profile=request.account_profile, question=question, answer=answer)
     return JsonResponse({"id": turn.pk, "question": question, "answer": answer}, status=201)
-

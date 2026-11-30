@@ -13,12 +13,16 @@ export function StudyChat() {
 
   useEffect(() => {
     let active = true;
-    setError('');
     apiRequest<{ turns: Turn[] }>('/api/chat')
       .then(data => { if (active) { setTurns(data.turns); setLoaded(true); } })
       .catch(err => { if (active) setError(apiErrorMessage(err)); });
     return () => { active = false; };
   }, [attempt]);
+
+  function retryLoad() {
+    setError('');
+    setAttempt(previous => previous + 1);
+  }
 
   async function send(event: FormEvent) {
     event.preventDefault();
@@ -46,7 +50,7 @@ export function StudyChat() {
         <h3 className="font-semibold">Assistente</h3><p className="whitespace-pre-wrap break-words">{turn.answer}</p>
       </article>)}</div>
     {error && <p role="alert">{error}</p>}
-    {!loaded && (error ? <button onClick={() => setAttempt(x => x + 1)}>Tentar carregar novamente</button> : <p>Carregando conversa…</p>)}
+    {!loaded && (error ? <button onClick={retryLoad}>Tentar carregar novamente</button> : <p>Carregando conversa…</p>)}
     {loaded && <form onSubmit={send} className="space-y-3">
       <label className="block font-semibold" htmlFor="chat-question">Sua pergunta</label>
       <textarea id="chat-question" className="w-full rounded-lg border p-3" maxLength={2000}

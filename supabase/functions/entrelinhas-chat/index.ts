@@ -45,12 +45,7 @@ Deno.serve(async (req) => {
       }
     }
     if (!upstream.ok) {
-      const detail = (await upstream.json().catch(() => ({}))).error;
-      const reason = detail?.details?.find((item: {reason?: string}) => item.reason)?.reason;
-      return respond(upstream.status === 429 ? 429 : 502, {
-        error: "Gemini indisponível.", upstreamStatus: upstream.status,
-        reason: typeof reason === "string" ? reason.slice(0, 90) : detail?.status,
-      });
+      return respond(upstream.status === 429 ? 429 : 502, { error: "Gemini indisponível." });
     }
     const data = await upstream.json();
     const answer = data.candidates?.[0]?.content?.parts

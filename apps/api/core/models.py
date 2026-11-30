@@ -9,4 +9,3 @@ class ChatTurn(models.Model):
 
     class Meta:
         ordering = ["id"]
-
