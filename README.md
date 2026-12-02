@@ -116,6 +116,32 @@ Siga [o guia PostgreSQL/Supabase](docs/supabase.md). Execute `npm run db:configu
 
 Siga [o guia de IA](docs/inteligencia-artificial.md). A chave Gemini fica nos Secrets do Supabase; cada API Django usa um token privado para chamar a função. Execute `npm run ai:configure`, `npm run ai:check` e reinicie a API.
 
+### Publicar no Render
+
+O `Dockerfile` compila o React e executa Django/Gunicorn no mesmo endereço HTTPS.
+Crie um **Web Service**, selecione este repositório, a branch `main`, linguagem
+**Docker**, raiz do repositório e plano **Free**. O `render.yaml` também permite
+configurar o serviço por Blueprint, sem criar banco no Render.
+
+No ambiente do serviço, configure `DJANGO_SETTINGS_MODULE=config.production`,
+`DJANGO_DEBUG=false`, uma `DJANGO_SECRET_KEY` aleatória de pelo menos 50 caracteres,
+`DATABASE_URL` com a conexão Session pooler do Supabase, `DJANGO_DB_SCHEMA=entrelinhas`,
+`DJANGO_DB_POOL_MAX_SIZE=4`, `AI_GATEWAY_URL` e `CHAT_BACKEND_TOKEN`.
+O hostname padrão é obtido automaticamente de `RENDER_EXTERNAL_HOSTNAME`.
+Para domínio próprio, informe também `DJANGO_ALLOWED_HOSTS`, separado por vírgulas.
+Use `/api/health` como health check.
+
+O início do serviço valida as configurações, prepara o schema e aplica migrations
+antes de aceitar requisições. SQLite é recusado em produção. Credenciais e bancos
+locais são excluídos da imagem pelo `.dockerignore`; nunca coloque segredos no Git.
+O plano Free pode suspender o servidor após inatividade e tem limites de uso.
+
+Ao alterar dependências Python, regenere a lista fixa usada pelo Docker:
+
+```bash
+uv export --frozen --no-dev --all-packages --no-emit-workspace --format requirements-txt --output-file requirements-prod.txt
+```
+
 ### Comandos na raiz
 
 | Comando | Finalidade |

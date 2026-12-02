@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: entrelinhas
+    runtime: docker
+    plan: free
+    region: virginia
+    healthCheckPath: /api/health
+    envVars:
+      - key: DJANGO_SETTINGS_MODULE
+        value: config.production
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: DJANGO_DB_SCHEMA
+        value: entrelinhas
+      - key: DJANGO_DB_POOL_MAX_SIZE
+        value: "4"
+      - key: AI_GATEWAY_URL
+        sync: false
+      - key: CHAT_BACKEND_TOKEN
+        sync: false
